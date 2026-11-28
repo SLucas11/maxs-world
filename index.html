@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='88';
+window.APPV='89';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -2693,15 +2693,16 @@ const BETX={g:null,beam:null,lamp:null,bar:null};
 function mkLookout(){const g=new THREE.Group(),cream=M(0xf4ecdc,{roughness:.85}),navy=M(0x24345a,{roughness:.7}),pink=M(0xff6aa8,{roughness:.5}),stone=M(0x9a958c,{roughness:.95}),wd=WD(0x6a4a30,.6),wd2=WD(0x8a6038,.6),white=M(0xffffff,{roughness:.6});
   // the cabin
   RB(g,3.7,.4,3.1,stone,0,.2,0,.04);RB(g,3.6,2.2,3.0,cream,0,1.5,0,.03);[-1,1].forEach(s=>RB(g,.12,2.25,.12,pink,s*1.8,1.5,1.5,.01));RB(g,3.7,.14,.14,pink,0,2.6,1.52,.01);
-  [-1,1].forEach(s=>{const r=RB(g,3.9,.1,1.85,navy,0,3.12,s*.82,.02);r.rotation.x=s*-.52});RB(g,3.95,.1,.1,pink,0,3.56,0,.01);
+  [-1,1].forEach(s=>{const r=RB(g,3.9,.1,1.85,navy,0,3.12,s*.82,.02);r.rotation.x=s*.52});RB(g,3.95,.1,.1,pink,0,3.56,0,.01);
   const gab=new THREE.Shape();gab.moveTo(-1.5,0);gab.lineTo(1.5,0);gab.lineTo(0,.95);gab.lineTo(-1.5,0);[-1,1].forEach(s=>{const m=new THREE.Mesh(new THREE.ShapeGeometry(gab),cream);m.rotation.y=s*Math.PI/2;m.position.set(s*1.801,2.6,0);g.add(m)});
   // door, window, sign and flower box
   RB(g,.95,1.75,.08,navy,0,1.27,1.52,.02);RB(g,.06,.06,.05,M(0xf2c14e,{metalness:.8,roughness:.2}),.3,1.25,1.58,.01);RB(g,.5,.35,.03,GLS(0xbfe4ff,.5),0,1.75,1.57,.01);
   RB(g,.9,.8,.05,GLS(0xbfe4ff,.55),1.05,1.6,1.52,.01);RB(g,1.0,.08,.08,white,1.05,2.04,1.55,.01);RB(g,1.0,.08,.08,white,1.05,1.18,1.55,.01);RB(g,.06,.8,.06,white,1.05,1.6,1.55,.01);
   RB(g,.9,.8,.05,GLS(0xbfe4ff,.55),-1.05,1.6,1.52,.01);RB(g,1.0,.08,.08,white,-1.05,2.04,1.55,.01);RB(g,1.0,.08,.08,white,-1.05,1.18,1.55,.01);
   RB(g,1.0,.2,.25,wd2,1.05,1.05,1.66,.02);[0,1,2,3].forEach(i=>SPH(g,.08,M([0xff6aa8,0xffffff,0xff8ac0,0xffd23a][i]),.7+i*.23,1.2,1.68,1,.8,1));
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.5),new THREE.MeshBasicMaterial({map:ftex('bettysign',(x,s)=>{x.fillStyle='#24345a';x.fillRect(0,0,s,s);x.fillStyle='#ff6aa8';x.fillRect(0,s*.06,s,s*.06);x.fillRect(0,s*.88,s,s*.06);
-    x.fillStyle='#ffffff';x.font='700 '+(s*.34)+'px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ISLAND SECURITY',s/2,s*.52)},256)}));sg.scale.y=.95;sg.position.set(0,2.33,1.56);g.add(sg);
+  {const cv=document.createElement('canvas');cv.width=512;cv.height=128;const x=cv.getContext('2d');x.fillStyle='#24345a';x.fillRect(0,0,512,128);x.fillStyle='#ff6aa8';x.fillRect(0,8,512,8);x.fillRect(0,112,512,8);
+   x.fillStyle='#ffffff';x.font='700 62px Fredoka, Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ISLAND SECURITY',256,66);const tx=new THREE.CanvasTexture(cv);tx.anisotropy=4;
+   const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:tx}));sg.position.set(0,2.33,1.56);g.add(sg)}
   // the watchtower at the back left
   const tx=-1.05,tz=-.75;[[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]].forEach(([a,b])=>RB(g,.16,4.9,.16,wd,tx+a,2.45,tz+b,.02));
   for(let k=0;k<3;k++){[[0,-.6,1.3,0],[0,.6,1.3,0]].forEach(([a,b,l])=>{const x=RB(g,.06,1.5,.06,wd2,tx,1.2+k*1.3,tz+b,.01);x.rotation.z=.75*(k%2?1:-1)})}
@@ -2732,7 +2733,7 @@ function mkLookout(){const g=new THREE.Group(),cream=M(0xf4ecdc,{roughness:.85})
 function mkFlowerShop(){const g=new THREE.Group(),mint=M(0xd8f0e4,{roughness:.85}),cream=M(0xfff6ea,{roughness:.8}),pink=M(0xff8ab8,{roughness:.55}),lil=M(0xb895e8,{roughness:.6}),wd=WD(0x8a6038,.6),white=M(0xffffff,{roughness:.6});
   // cottage
   RB(g,5.6,.3,4.6,M(0xb8b2a6,{roughness:.95}),0,.15,0,.04);RB(g,5.4,2.6,4.4,mint,0,1.6,0,.03);[-1,1].forEach(s=>RB(g,.14,2.65,.14,white,s*2.7,1.6,2.2,.01));
-  [-1,1].forEach(s=>{const r=RB(g,5.8,.12,2.65,M(0xe85a9a,{roughness:.6}),0,3.55,s*1.2,.03);r.rotation.x=s*-.55});RB(g,5.85,.14,.14,white,0,4.24,0,.01);
+  [-1,1].forEach(s=>{const r=RB(g,5.8,.12,2.65,M(0xe85a9a,{roughness:.6}),0,3.55,s*1.2,.03);r.rotation.x=s*.55});RB(g,5.85,.14,.14,white,0,4.24,0,.01);
   const gab=new THREE.Shape();gab.moveTo(-2.2,0);gab.lineTo(2.2,0);gab.lineTo(0,1.32);gab.lineTo(-2.2,0);[-1,1].forEach(s=>{const m=new THREE.Mesh(new THREE.ShapeGeometry(gab),cream);m.rotation.y=s*Math.PI/2;m.position.set(s*2.701,2.9,0);g.add(m)});
   // round window in the gable, chimney
   const cw=CY(g,.35,.35,.06,GLS(0xbfe4ff,.5),2.71,3.45,0,16);cw.rotation.z=Math.PI/2;RB(g,.5,1.0,.5,M(0xd88a6a,{roughness:.9}),-1.6,4.1,-1.0,.03);
@@ -2744,8 +2745,16 @@ function mkFlowerShop(){const g=new THREE.Group(),mint=M(0xd8f0e4,{roughness:.85
   const aw=new THREE.Group();aw.position.set(0,2.55,2.25);g.add(aw);for(let i=0;i<11;i++){const st=RB(aw,.5,.04,1.1,i%2?white:pink,-2.5+i*.5,0,.5,.005);st.rotation.x=.42}
   for(let i=0;i<11;i++){const sc=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.04,10,1,false,0,Math.PI),i%2?white:pink);sc.rotation.set(0,0,Math.PI/2);sc.rotation.x=Math.PI/2;sc.position.set(-2.5+i*.5,-.24,1.0);aw.add(sc)}
   // shop sign
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.6),new THREE.MeshBasicMaterial({map:ftex('flowersign',(x,s)=>{x.fillStyle='#fff6ea';x.fillRect(0,0,s,s);x.fillStyle='#e85a9a';x.fillRect(0,0,s,s*.08);x.fillRect(0,s*.92,s,s*.08);
-    x.fillStyle='#7a4a9a';x.font='700 '+(s*.3)+'px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('FLOWER & BLOSSOM',s/2,s*.38);x.fillStyle='#3a8a5a';x.font='600 '+(s*.2)+'px Fredoka, sans-serif';x.fillText('flower shop',s/2,s*.72)},256)}));sg.scale.y=.8;sg.position.set(0,3.15,2.24);g.add(sg);
+  // the shop sign: a painted fascia board standing proud of the roof, above the awning
+  {const fb=new THREE.Group();fb.position.set(0,3.25,2.62);g.add(fb);RB(fb,3.7,.92,.1,M(0xfff6ea,{roughness:.6}),0,0,0,.03);RB(fb,3.84,.1,.14,M(0xe85a9a,{roughness:.5}),0,.48,0,.02);RB(fb,3.84,.1,.14,M(0xe85a9a,{roughness:.5}),0,-.48,0,.02);
+   [-1.95,1.95].forEach(x=>{RB(fb,.12,1.06,.14,M(0xe85a9a,{roughness:.5}),x,0,0,.02);SPH(fb,.09,M(0xffd23a,{roughness:.5}),x,.6,.03)});
+   const cv=document.createElement('canvas');cv.width=1024;cv.height=256;const x=cv.getContext('2d');x.fillStyle='#fff6ea';x.fillRect(0,0,1024,256);
+   const fl=(cx,cy,r,col)=>{x.fillStyle=col;for(let i=0;i<5;i++){const a=i/5*Math.PI*2;x.beginPath();x.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,r*.8,0,7);x.fill()}x.fillStyle='#ffd23a';x.beginPath();x.arc(cx,cy,r*.6,0,7);x.fill()};
+   fl(80,128,26,'#ff6a9a');fl(944,128,26,'#b07ae8');fl(130,70,12,'#ffb8d8');fl(894,190,12,'#ff8ac0');
+   x.fillStyle='#7a4a9a';x.font='700 104px Fredoka, Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Flower & Blossom',512,104);
+   x.fillStyle='#3a8a5a';x.font='600 64px Fredoka, Trebuchet MS, sans-serif';x.fillText('~ flower shop ~',512,196);
+   const tx=new THREE.CanvasTexture(cv);tx.anisotropy=4;const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),new THREE.MeshBasicMaterial({map:tx}));sg.position.z=.056;fb.add(sg);
+   [-1.4,1.4].forEach(x2=>RB(g,.08,1.0,.08,M(0xe85a9a,{roughness:.5}),x2,2.75,2.5,.01))}
   // flower stalls and buckets outside
   const C=[0xff6a9a,0xffd23a,0xffffff,0xb07ae8,0xff8a3a,0xe8403a];
   [[-2.4,3.3],[2.4,3.3]].forEach(([x,z],k)=>{RB(g,1.2,.06,.6,wd,x,.75,z,.02);RB(g,1.2,.06,.6,wd,x,.4,z+.15,.02);[[-.55,-.25],[.55,-.25],[-.55,.25],[.55,.25]].forEach(([a,b])=>RB(g,.06,.78,.06,wd,x+a,.39,z+b,.01));
@@ -6942,7 +6951,7 @@ const FLSELL=[['bqwild',550],['bqsun',800],['bqrose',950],['orchid',2400],['moon
 }
 const FLGARD=['moonbed','orchidbed','rainbowbed','birdbath','beehotel','hoghouse'],FLPLANT=['orchidpot','peacelily','cactustrio','terrarium','hangfern','vasebouquet','lavenderpot','sunflowerpot'];
 // ---- inside the shop
-HOMES.flower={n:6,wall:'boutique',floor:'herringbone',npc:[0,-2.4],items:[['flowerstand',0,0],['plantshelf',1,0],['plantshelf',3,0],['flowerstand',5,0],['florcounter',2,2],['peacelily',0,2],['orchidpot',5,2],['hangfern',0,4],['vasebouquet',4,4],['terrarium',5,4],['sunflowerpot',0,5],['lavenderpot',5,5]]};
+/*v89 interior below*/
 function openFlorist(tab){const B=(price,what,fn)=>{if(S.bones<price){sfx.no();toast("You need "+price.toLocaleString()+" bones for "+what+".");return}addBones(-price);fn();sfx.coin();save();hudBones()};
   const pg=(b,t)=>{const p=el('p');p.textContent=t;b.appendChild(p)};
   openSheet("Flower & Blossom's Flower Shop",[
@@ -7001,6 +7010,37 @@ function twinsStep(dt){if(!S||!S.q)return;FW.t+=dt;const on=fQ('blossom',1)&&!in
     if(!done&&Math.hypot(P.x-p[0],P.z-p[1])<2.4){S.qf=S.qf||{};S.qf['fsv'+i]=1;sfx.pick&&sfx.pick();smileT=1.5;toast(['Click! A fox and her cubs!','Click! Two rabbits having a picnic!','Click! A family of ducks waddling by!','Click! A very sleepy owl!'][i]+' ('+fSurvN()+'/4'+(fSurvN()>=4?', tell Blossom!':'')+')');save()}});
   // Blossom waters the plants by the shop now and then
   const n=NPC.blossom;if(n&&!inside&&!n.talk&&FW.t-FW.wt>18&&Math.hypot(n.x-FLS.x,n.z-FLS.z)<10&&Math.hypot(n.x-P.x,n.z-P.z)<16){FW.wt=FW.t;try{const p=new THREE.Vector3(n.x+Math.sin(n.face)*.4,gy(n.x,n.z)+.25,n.z+Math.cos(n.face)*.4);fxBits(p,0x7fd0f8,10,1.0);emote('blossom',Math.random()<.5?'heart':'smile')}catch(e){}}}
+
+// ================= v89: a proper flower-shop interior =================
+{const add=(list)=>list.forEach(([id,n,p,w,d,c,b])=>{FURN[id]=Object.assign({id,name:n,price:p,w,d,rug:false,soft:false,gift:false,c});KBUILD[id]=b});
+ const C=[0xff6a9a,0xffd23a,0xffffff,0xb07ae8,0xff8a3a,0xe8403a,0xffb8d8,0x8ad8ff];
+ const leafM=new THREE.MeshStandardMaterial({color:0x3f8a3a,roughness:.7,side:THREE.DoubleSide});
+ const bloom=(g,x,y,z,c,s)=>{SPH(g,(s||1)*.06,M(c,{roughness:.5}),x,y,z,1,.8,1);SPH(g,(s||1)*.022,M(0xffe07a),x,y+(s||1)*.04,z+.01)};
+ const bucket=(g,x,z,col,n,R)=>{CY(g,.13,.1,.3,MTL(0xc0c6cc,.3),x,.15,z,12);for(let j=0;j<(n||7);j++){const a=R()*6.28,r=R()*.08,h=.38+R()*.22;CY(g,.008,.008,h,M(0x4a8a3a),x+Math.cos(a)*r,.2+h/2,z+Math.sin(a)*r,4);bloom(g,x+Math.cos(a)*r*1.3,.22+h,z+Math.sin(a)*r*1.3,col)}};
+ add([
+  ['flowerwall','Flower Wall',0,2,1,0xffb8d8,(g,c)=>{RB(g,1.9,1.9,.08,M(0x3f7a3a,{roughness:.9}),0,1.15,-.44,.02);const R=rng(919);for(let i=0;i<70;i++){const x=-.88+R()*1.76,y=.25+R()*1.78;SPH(g,.07+R()*.04,M(C[i%3===0?6:i%5===0?2:i%7===0?3:0],{roughness:.55}),x,y,-.39,1,1,.55)}
+    for(let i=0;i<24;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(.1,.05),leafM);l.position.set(-.9+R()*1.8,.25+R()*1.8,-.38);l.rotation.z=R()*6;g.add(l)}
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(.9,.22),new THREE.MeshBasicMaterial({map:(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const x=cv.getContext('2d');x.fillStyle='#fff6ea';x.fillRect(0,0,256,64);x.fillStyle='#e85a9a';x.font='700 38px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('bloom & grow',128,34);return new THREE.CanvasTexture(cv)})()}));sg.position.set(0,1.22,-.33);g.add(sg)}],
+  ['flowerfridge','Bouquet Cooler',0,2,1,0xd8f0e4,(g,c)=>{RB(g,1.9,2.1,.62,M(0xf6f6f2,{roughness:.4}),0,1.05,-.15,.03);RB(g,1.78,1.75,.04,new THREE.MeshStandardMaterial({color:0xdff4ff,transparent:true,opacity:.3,roughness:.05,depthWrite:false}),0,1.15,.17,.01);
+    RB(g,.04,1.75,.06,MTL(0xd8dde2,.2),0,1.15,.18,.005);[.55,1.05,1.55].forEach(y=>RB(g,1.74,.03,.5,GLS(0xffffff,.6),0,y,-.15,.005));const R=rng(929);
+    [.55,1.05,1.55].forEach((y,k)=>{for(let i=0;i<6;i++){const x=-.72+i*.29;CY(g,.07,.05,.18,GLS(0xbfe4ff,.5),x,y+.1,-.12,8);for(let j=0;j<4;j++)bloom(g,x+(j%2-.5)*.07,y+.26+(j>1?.05:0),-.12+(j>1?.03:-.03),C[(i+k+j)%8],.8)}});
+    const lt=glowSprite(0xe8f6ff,1.4,.35);lt.position.set(0,2.0,.1);g.add(lt);RB(g,1.9,.22,.64,M(0x9ad8c8,{roughness:.5}),0,2.0,-.15,.02)}],
+  ['wraptable','Bouquet Wrapping Table',0,2,1,0xc89a62,(g,c)=>{const w=WD(c,.45);RB(g,1.9,.06,.8,w,0,.82,-.05,.01);[[-.88,-.4],[.88,-.4],[-.88,.3],[.88,.3]].forEach(([a,b])=>RB(g,.06,.8,.06,w,a,.4,b,.005));
+    [[0xffd8e8,-.65],[0xfff0c0,-.45],[0xd8f0e4,-.25]].forEach(([pc,x])=>{const r=CY(g,.06,.06,.7,M(pc,{roughness:.8}),x,.95,-.32,10);r.rotation.x=Math.PI/2});
+    RB(g,.5,.01,.4,M(0xffd8e8,{roughness:.8}),.2,.86,.05,.003);const bq=new THREE.Group();bq.position.set(.2,.88,.05);bq.rotation.z=1.3;g.add(bq);const cone=new THREE.Mesh(new THREE.ConeGeometry(.12,.32,10,1,true),new THREE.MeshStandardMaterial({color:0xfff0c0,side:THREE.DoubleSide,roughness:.8}));cone.rotation.x=Math.PI;cone.position.y=.16;bq.add(cone);
+    for(let i=0;i<6;i++)bloom(bq,Math.cos(i)*.07,.36+(i%2)*.03,Math.sin(i)*.07,C[i],.9);
+    [[0xff6a9a,.65],[0xb07ae8,.78]].forEach(([rc,x])=>{const sp=CY(g,.06,.06,.05,M(rc,{roughness:.5}),x,.88,-.25,14)});RB(g,.16,.01,.04,MTL(0xd8dde2,.2),.5,.86,.25,.002);RB(g,.16,.01,.04,MTL(0xd8dde2,.2),.5,.86,.28,.002).rotation.y=.4;
+    CY(g,.1,.1,.2,M(0x7ab0e0,{roughness:.4}),-.75,.95,.2,10)}],
+  ['bucketrow','Flower Buckets',0,1,1,0xc0c6cc,(g,c)=>{const R=rng(939);bucket(g,-.22,-.2,C[0],7,R);bucket(g,.22,-.2,C[1],7,R);bucket(g,-.22,.2,C[3],6,R);bucket(g,.22,.2,C[6],6,R)}],
+  ['flowertable','Flower Display Table',0,1,1,0x8a6038,(g,c)=>{const w=WD(c,.5);CY(g,.42,.42,.05,w,0,.72,0,18);CY(g,.05,.05,.7,w,0,.36,0,8);CY(g,.22,.25,.04,w,0,.02,0,12);const R=rng(949);
+    for(let i=0;i<3;i++){const a=i/3*6.28,x=Math.cos(a)*.22,z=Math.sin(a)*.22;CY(g,.07,.06,.16,M([0xd88a6a,0xffffff,0x5a8ac8][i],{roughness:.6}),x,.83,z,10);for(let j=0;j<5;j++)bloom(g,x+(R()-.5)*.1,.98+R()*.08,z+(R()-.5)*.1,C[(i*2+j)%8],.85)}
+    CY(g,.06,.08,.2,GLS(0xbfe4ff,.5),0,.84,0,10);for(let j=0;j<5;j++)bloom(g,(R()-.5)*.08,1.02+R()*.1,(R()-.5)*.08,C[j+2],.9)}],
+  ['pottree','Blossom Tree in a Pot',0,1,1,0xffb8d8,(g,c)=>{CY(g,.26,.2,.42,M(0xd88a6a,{roughness:.7}),0,.21,0,14);CY(g,.24,.24,.02,M(0x4a3a2a),0,.41,0,14);CY(g,.04,.05,.9,WD(0x6a4a30,.7),0,.85,0,6);const R=rng(959);
+    for(let i=0;i<9;i++){const a=R()*6.28,r=R()*.28;SPH(g,.16+R()*.08,M(i%3?c:0xffd8e8,{roughness:.8}),Math.cos(a)*r,1.35+R()*.3,Math.sin(a)*r)}}],
+  ['flowerarch','Flower Arch',0,2,1,0xffb8d8,(g,c)=>{const w=MTL(0xf2f0ea,.4);[-.85,.85].forEach(x=>CY(g,.035,.035,1.9,w,x,.95,-.3,6));const a=new THREE.Mesh(new THREE.TorusGeometry(.85,.035,6,20,Math.PI),w);a.position.set(0,1.9,-.3);g.add(a);const R=rng(969);
+    for(let i=0;i<34;i++){const t=i/33;let x,y;if(t<.3){x=-.85;y=.3+t/.3*1.6}else if(t>.7){x=.85;y=.3+(1-t)/.3*1.6}else{const b=(t-.3)/.4*Math.PI;x=-Math.cos(b)*.85;y=1.9+Math.sin(b)*.85}SPH(g,.08,M(C[[0,6,2,3][i%4]],{roughness:.55}),x+(R()-.5)*.06,y,-.3+(R()-.5)*.08,1,.9,.8);if(i%2){const l=new THREE.Mesh(new THREE.PlaneGeometry(.12,.06),leafM);l.position.set(x+.06,y-.05,-.26);l.rotation.z=R()*6;g.add(l)}}}]]);
+}
+HOMES.flower={n:6,wall:'floral',floor:'quarry',npc:[0,-2.4],items:[['flowerwall',0,0],['flowerfridge',2,0],['flowerwall',4,0],['bucketrow',0,2],['florcounter',2,2],['wraptable',4,2],['flowertable',1,4],['flowertable',4,4],['pottree',0,5],['pottree',5,5],['bucketrow',0,3],['bucketrow',5,3]]};
 
 // ================= MAIN ISLAND EXPANSION: new land, plots, nature and a lighthouse =================
 // new land is added to the island shape (see ISL); this fills it with trees, flowers, grass, rocks and palms
