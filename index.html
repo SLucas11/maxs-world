@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='89';
+window.APPV='90';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -2725,7 +2725,7 @@ function mkLookout(){const g=new THREE.Group(),cream=M(0xf4ecdc,{roughness:.85})
   const ln=new THREE.Group();ln.position.set(.65,2.0,1.62);g.add(ln);RB(ln,.18,.24,.18,MTL(0x2a2a2e,.4),0,0,0,.02);const lm=glowSprite(0xffd890,1.0,.6);ln.add(lm);lamps.push(lm);
   return g}
 {const g=mkLookout();g.position.set(BLK.x,hL(BLK.x,BLK.z),BLK.z);islandG.add(g);try{mergeByMat(g,{skip:o=>{let p=o;while(p&&p!==g){if(p.userData&&p.userData.anim)return true;p=p.parent}return o.isSprite||(o.material&&o.material.transparent)}})}catch(e){}
-  BETX.g=g;const b={key:'betty',x:BLK.x,z:BLK.z,hw:1.85,hd:1.55,g,door:[BLK.x,BLK.z+2.1],name:"Betty's Lookout",mapc:'#e0457b'};BLD.push(b);CULL.push({g,x:BLK.x,z:BLK.z,m:9});
+  BETX.g=g;const b={key:'betty',x:BLK.x,z:BLK.z,hw:1.85,hd:1.55,g,door:[BLK.x,BLK.z+2.1],name:"Betty's Lookout",mapc:'#e0457b',label:"Go into Betty's Lookout",enter:()=>enterRoom('betty')};BLD.push(b);CULL.push({g,x:BLK.x,z:BLK.z,m:9});
   OBC.push({x:BLK.x+2.6,z:BLK.z+2.2,r:.25},{x:BLK.x-2.45,z:BLK.z+.6,r:.5});
   const t=textSprite("Betty's Lookout",FR.betty.color,'#fff',2.0);t.position.set(0,8.2,0);g.add(t)}
 
@@ -7035,8 +7035,8 @@ function twinsStep(dt){if(!S||!S.q)return;FW.t+=dt;const on=fQ('blossom',1)&&!in
   ['flowertable','Flower Display Table',0,1,1,0x8a6038,(g,c)=>{const w=WD(c,.5);CY(g,.42,.42,.05,w,0,.72,0,18);CY(g,.05,.05,.7,w,0,.36,0,8);CY(g,.22,.25,.04,w,0,.02,0,12);const R=rng(949);
     for(let i=0;i<3;i++){const a=i/3*6.28,x=Math.cos(a)*.22,z=Math.sin(a)*.22;CY(g,.07,.06,.16,M([0xd88a6a,0xffffff,0x5a8ac8][i],{roughness:.6}),x,.83,z,10);for(let j=0;j<5;j++)bloom(g,x+(R()-.5)*.1,.98+R()*.08,z+(R()-.5)*.1,C[(i*2+j)%8],.85)}
     CY(g,.06,.08,.2,GLS(0xbfe4ff,.5),0,.84,0,10);for(let j=0;j<5;j++)bloom(g,(R()-.5)*.08,1.02+R()*.1,(R()-.5)*.08,C[j+2],.9)}],
-  ['pottree','Blossom Tree in a Pot',0,1,1,0xffb8d8,(g,c)=>{CY(g,.26,.2,.42,M(0xd88a6a,{roughness:.7}),0,.21,0,14);CY(g,.24,.24,.02,M(0x4a3a2a),0,.41,0,14);CY(g,.04,.05,.9,WD(0x6a4a30,.7),0,.85,0,6);const R=rng(959);
-    for(let i=0;i<9;i++){const a=R()*6.28,r=R()*.28;SPH(g,.16+R()*.08,M(i%3?c:0xffd8e8,{roughness:.8}),Math.cos(a)*r,1.35+R()*.3,Math.sin(a)*r)}}],
+  ['pottree','Blossom Tree in a Pot',0,1,1,0xffb8d8,(g,c)=>{CY(g,.26,.2,.42,M(0xd88a6a,{roughness:.7}),0,.21,0,14);CY(g,.22,.22,.02,M(0x4a3a2a),0,.43,0,14);CY(g,.04,.05,.9,WD(0x6a4a30,.7),0,.88,0,6);const R=rng(959),cm=M(c,{roughness:.8}),cm2=M(0xffd8e8,{roughness:.8});
+    for(let i=0;i<9;i++){const a=i/9*6.28+R()*.4,r=.06+R()*.12;SPH(g,.13+R()*.05,i%3?cm:cm2,Math.cos(a)*r,1.36+R()*.22,Math.sin(a)*r)}SPH(g,.17,cm,0,1.5,0)}],
   ['flowerarch','Flower Arch',0,2,1,0xffb8d8,(g,c)=>{const w=MTL(0xf2f0ea,.4);[-.85,.85].forEach(x=>CY(g,.035,.035,1.9,w,x,.95,-.3,6));const a=new THREE.Mesh(new THREE.TorusGeometry(.85,.035,6,20,Math.PI),w);a.position.set(0,1.9,-.3);g.add(a);const R=rng(969);
     for(let i=0;i<34;i++){const t=i/33;let x,y;if(t<.3){x=-.85;y=.3+t/.3*1.6}else if(t>.7){x=.85;y=.3+(1-t)/.3*1.6}else{const b=(t-.3)/.4*Math.PI;x=-Math.cos(b)*.85;y=1.9+Math.sin(b)*.85}SPH(g,.08,M(C[[0,6,2,3][i%4]],{roughness:.55}),x+(R()-.5)*.06,y,-.3+(R()-.5)*.08,1,.9,.8);if(i%2){const l=new THREE.Mesh(new THREE.PlaneGeometry(.12,.06),leafM);l.position.set(x+.06,y-.05,-.26);l.rotation.z=R()*6;g.add(l)}}}]]);
 }
