@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='91';
+window.APPV='92';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -3197,9 +3197,10 @@ function addFurnMesh(it){const N=RM().n,f=fpOf(it.id,it.r),g=buildFurn(it.id,it)
 function itemsAt(i,j){return RM().items.filter(it=>{const f=fpOf(it.id,it.r);return i>=it.i&&i<it.i+f.w&&j>=it.j&&j<it.j+f.d})}
 function solidAt(x,z){const N=RM().n;if(Math.abs(x)>N/2-.28||z<-N/2+.28||z>N/2-.05)return true;if(visitor&&Math.hypot(x-visitor.x,z-visitor.z)<.55)return true;const i=Math.floor(x+N/2),j=Math.floor(z+N/2);return itemsAt(i,j).some(it=>!FURN[it.id].soft)}
 function canPlace(id,i,j,r,ignore){const N=RM().n,f=fpOf(id,r),fu=FURN[id];if(i<0||j<0||i+f.w>N||j+f.d>N)return false;
+  if(fu.wall){if(typeof wallR!=='function'||wallR(id,i,j)!==r)return false;for(let a=i;a<i+f.w;a++)for(let b=j;b<j+f.d;b++)if(itemsAt(a,b).some(o=>o!==ignore&&FURN[o.id].wall&&wallClash(id,o.id)))return false;return true}
   const pi=Math.floor(P.x+N/2),pj=Math.floor(P.z+N/2);
   const bc=blockedCells();for(let a=i;a<i+f.w;a++)for(let b=j;b<j+f.d;b++){if(!fu.soft&&b===N-1&&(a===N/2-1||a===N/2))return false;if(!fu.soft&&bc.some(c=>c[0]===a&&c[1]===b))return false;if(!fu.soft&&a===pi&&b===pj&&!REDEC)return false;
-    if(itemsAt(a,b).some(o=>o!==ignore&&FURN[o.id].rug===fu.rug))return false}return true}
+    if(itemsAt(a,b).some(o=>o!==ignore&&!FURN[o.id].wall&&FURN[o.id].rug===fu.rug))return false}return true}
 function frontCell(){const N=RM().n,fx=P.x+Math.sin(P.face)*.85,fz=P.z+Math.cos(P.face)*.85;return[Math.floor(fx+N/2),Math.floor(fz+N/2)]}
 function lighten(c,k){const col=new THREE.Color(c);col.lerp(new THREE.Color(0xffffff),k);return col.getHex()}
 // ================= ELECTRONICS (sold at Paw Mart) =================
@@ -3809,7 +3810,7 @@ function startPlace(id,fromItem){if(!inside||!isHome())return;closeSheet();placi
   roomG.add(ghost);roomG.add(ind);$('placeBar').hidden=false;uiMode()}
 function placeTarget(){const f=fpOf(placing.id,placing.r);const[ti,tj]=frontCell();return{i:ti-Math.floor((f.w-1)/2),j:tj-Math.floor((f.d-1)/2),f}}
 function placeStep(){if(!placing||!ghost)return;const N=S.room.n,{i,j,f}=placeTarget();const ok=canPlace(placing.id,i,j,placing.r,null);
-  const top=ok||FURN[placing.id].rug?0:furnTopUnder(placing.id,i,j,placing.r);ghost.position.set(-N/2+i+f.w/2,top?top+.1:0,-N/2+j+f.d/2);ghost.rotation.y=-placing.r*Math.PI/2;const ind=ghost.userData.ind;ind.position.set(ghost.position.x,top?top+.05:.03,ghost.position.z);ind.scale.set(f.w,f.d,1);ind.material.color.setHex(ok?0x5cb64a:0xe8577a)}
+  const top=FURN[placing.id].top?(stackBase(placing.id,i,j,placing.r,null)||0):ok||FURN[placing.id].rug||FURN[placing.id].wall?0:furnTopUnder(placing.id,i,j,placing.r);ghost.position.set(-N/2+i+f.w/2,top?top+.1:0,-N/2+j+f.d/2);ghost.rotation.y=-placing.r*Math.PI/2;const ind=ghost.userData.ind;ind.position.set(ghost.position.x,top?top+.05:.03,ghost.position.z);ind.scale.set(f.w,f.d,1);ind.material.color.setHex(ok?0x5cb64a:0xe8577a)}
 function doPlace(){const{i,j}=placeTarget();if(!canPlace(placing.id,i,j,placing.r,null)){toast("It won't fit there.");sfx.no();return}
   const it=Object.assign({},placing.from||{},{id:placing.id,i,j,r:placing.r});RM().items.push(it);addFurnMesh(it);endGhost();sfx.place();save()}
 function cancelPlace(){if(!placing)return;if(placing.from){RM().items.push(placing.from);if(inside)addFurnMesh(placing.from)}else gainFurn(placing.id);endGhost()}
@@ -3830,7 +3831,7 @@ function getAction(){
     for(const pt of portals()){const cx=-N/2+pt.i+.5,cz=-N/2+pt.j+.5;if(Math.hypot(P.x-cx,P.z-cz)<1.1)return{t:pt.label,f:()=>goRoom(pt.to,roomKey)}}
     if(P.z>N/2-1.1&&Math.abs(P.x)<.8&&(!roomKey.startsWith('home')||roomKey==='home'))return{t:'Go outside',f:exitHouse};
     if(visitor&&Math.hypot(P.x-visitor.x,P.z-visitor.z)<1.8)return{t:'Talk to '+FR[visitor.k].name,f:()=>talkTo(visitor.k)};
-    const[i,j]=frontCell();const its=itemsAt(i,j);const it=its.find(o=>!FURN[o.id].rug)||its[0];
+    const[i,j]=frontCell();const its=itemsAt(i,j);const it=its.find(o=>!FURN[o.id].rug&&!FURN[o.id].wall)||its.find(o=>!FURN[o.id].rug)||its[0];
     if(it&&it.fixed)return it.id==='stairs'?{t:'Go upstairs',f:()=>goRoom('home:up','home')}:{t:'Go downstairs',f:()=>goRoom('home','home:up')};
     if(roomKey==='flower'&&it&&it.id==='florcounter')return{t:'Browse the flower shop',f:()=>openFlorist()};
     if(it&&poseOK(it))return{t:poseLabel(it),f:()=>startPose(it)};
@@ -4425,10 +4426,10 @@ function rdItemAt(e){rdRay(e);const RR=RM(),gs=[],map=new Map();FM.forEach((g,it
 function rdFloor(e){rdRay(e);return RD_RAY.ray.intersectPlane(RD_PL,_rdp)?{x:_rdp.x,z:_rdp.z}:null}
 function rdSelect(it,isNew){const g=FM.get(it);if(!g)return;const RR=RM();const k=RR.items.indexOf(it);if(k>=0)RR.items.splice(k,1);
   REDEC.sel={it,g,isNew:!!isNew,orig:{i:it.i,j:it.j,r:it.r},i:it.i,j:it.j,r:it.r};sfx.pick();rdShow();redecHint()}
-function furnTopUnder(id,i,j,r){const f=fpOf(id,r),seen=new Set();let top=0;for(let a=i;a<i+f.w;a++)for(let b=j;b<j+f.d;b++)itemsAt(a,b).forEach(o=>{if(seen.has(o)||FURN[o.id].rug)return;seen.add(o);const g=FM.get(o);if(!g)return;
+function furnTopUnder(id,i,j,r){const f=fpOf(id,r),seen=new Set();let top=0;for(let a=i;a<i+f.w;a++)for(let b=j;b<j+f.d;b++)itemsAt(a,b).forEach(o=>{if(seen.has(o)||FURN[o.id].rug||FURN[o.id].wall)return;seen.add(o);const g=FM.get(o);if(!g)return;
     if(g.userData.topY==null){let t=0;try{g.updateMatrixWorld(true);g.traverse(m=>{if(!m.isMesh||!m.geometry)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const bb=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);if(isFinite(bb.max.y))t=Math.max(t,bb.max.y)})}catch(e){t=1.2}g.userData.topY=Math.min(3,t||1.2)}top=Math.max(top,g.userData.topY)});return top}
-function rdShow(){const s=REDEC.sel,ind=REDEC.ind;if(!s){ind.visible=false;return}const N=RM().n,f=fpOf(s.it.id,s.r);const ok=canPlace(s.it.id,s.i,s.j,s.r,null),top=ok||FURN[s.it.id].rug?0:furnTopUnder(s.it.id,s.i,s.j,s.r);s.over=top>0;
-  s.g.position.set(-N/2+s.i+f.w/2,top?top+.12:.28,-N/2+s.j+f.d/2);s.g.rotation.y=-s.r*Math.PI/2;
+function rdShow(){const s=REDEC.sel,ind=REDEC.ind;if(!s){ind.visible=false;return}const N=RM().n,f=fpOf(s.it.id,s.r);const ok=canPlace(s.it.id,s.i,s.j,s.r,null),top=FURN[s.it.id].top?(stackBase(s.it.id,s.i,s.j,s.r,null)||0):ok||FURN[s.it.id].rug||FURN[s.it.id].wall?0:furnTopUnder(s.it.id,s.i,s.j,s.r);s.over=top>0;
+  s.g.position.set(-N/2+s.i+f.w/2,top?top+.12:FURN[s.it.id].wall?.05:.28,-N/2+s.j+f.d/2);s.g.rotation.y=-s.r*Math.PI/2;
   ind.visible=true;ind.position.set(s.g.position.x,top?top+.06:.04,s.g.position.z);ind.scale.set(f.w,f.d,1);ind.material.color.setHex(ok?0x5cb64a:0xe8577a);s.ok=ok}
 function rdMoveTo(x,z){const s=REDEC.sel;if(!s)return;const N=RM().n,f=fpOf(s.it.id,s.r);const i=Math.max(0,Math.min(N-f.w,Math.round(x+N/2-f.w/2))),j=Math.max(0,Math.min(N-f.d,Math.round(z+N/2-f.d/2)));if(i!==s.i||j!==s.j){s.i=i;s.j=j;REDEC.moved=true;rdShow()}}
 function rdPlace(quiet){const s=REDEC.sel;if(!s)return true;rdShow();if(!s.ok){if(!quiet){toast(s.over?'Something is already there. Drag it to a free space.':"It won't fit there.");sfx.no()}return false}
@@ -7074,7 +7075,7 @@ defI('present','Christmas Present','quest',0,0xd8283a);defI('bauble','Christmas 
 {const add=(list)=>list.forEach(([id,n,p,w,d,c,b])=>{FURN[id]=Object.assign({id,name:n,price:p,w,d,rug:false,soft:false,gift:false,c});KBUILD[id]=b});
  add([
   ['xtreein','Christmas Tree',4800,1,1,0x1f6a3a,(g,c)=>{CY(g,.3,.26,.28,M(0xd8283a,{roughness:.5}),0,.14,0,14);const t=new THREE.Group();t.position.y=.2;g.add(t);xTree(t,2.0,{seed:11});xPresent(g,.32,.32,.22,.18,.22,0x3a8aff,0xffd23a,.4);xPresent(g,-.3,.3,.18,.14,.18,0xffffff,0xd8283a,-.3);xPresent(g,.05,.42,.16,.12,.16,0x3ad86a,0xd8283a,.2)}],
-  ['xtreemini','Tabletop Christmas Tree',1600,1,1,0x1f6a3a,(g,c)=>{RB(g,.5,.62,.5,WD(0xc89a62,.45),0,.31,0,.02);const t=new THREE.Group();t.position.y=.64;g.add(t);CY(t,.1,.08,.12,M(0xffffff,{roughness:.5}),0,.06,0,12);const t2=new THREE.Group();t2.position.y=.08;t.add(t2);xTree(t2,.62,{seed:12,tiers:3})}],
+  ['xtreemini','Tabletop Christmas Tree',1600,1,1,0x1f6a3a,(g,c)=>{const t=new THREE.Group();t.position.y=.02;g.add(t);CY(t,.1,.08,.12,M(0xffffff,{roughness:.5}),0,.06,0,12);const t2=new THREE.Group();t2.position.y=.08;t.add(t2);xTree(t2,.62,{seed:12,tiers:3})}],
   ['xwreath','Christmas Wreath',1200,1,1,0x1f6a3a,(g,c)=>{const w=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,10,24),M(0x1f6a3a,{roughness:.85}));w.position.set(0,1.55,-.42);g.add(w);for(let i=0;i<12;i++){const a=i/12*6.28;SPH(g,.035,new THREE.MeshStandardMaterial({color:XCOL[i%5],metalness:.5,roughness:.25}),Math.cos(a)*.3,1.55+Math.sin(a)*.3,-.35)}
     [-1,1].forEach(s=>{const b=SPH(g,.07,M(0xd8283a,{roughness:.4}),s*.08,1.25,-.36,1.3,.7,.5);b.rotation.z=s*.6});SPH(g,.04,M(0xd8283a),0,1.25,-.34);[-1,1].forEach(s=>RB(g,.05,.2,.02,M(0xd8283a),s*.05,1.12,-.36,.005).rotation.z=s*.3)}],
   ['xstocking','Stockings Garland',1800,2,1,0xd8283a,(g,c)=>{const gm=M(0x1f6a3a,{roughness:.85});for(let i=0;i<24;i++){const x=-.9+i*.078,y=1.6-Math.sin(i/23*Math.PI)*.15;SPH(g,.06,gm,x,y,-.42)}xLightsLine(g,Array.from({length:9},(_,i)=>[-.85+i*.21,1.58-Math.sin(i/8*Math.PI)*.16,-.36]),.8);
@@ -7086,9 +7087,9 @@ defI('present','Christmas Present','quest',0,0xd8283a);defI('bauble','Christmas 
   ['xpoinsettia','Poinsettia',900,1,1,0xd8283a,(g,c)=>{CY(g,.17,.14,.22,MTL(0xf2c14e,.35),0,.11,0,14);CY(g,.15,.15,.02,M(0x4a3a2a),0,.21,0,14);for(let i=0;i<14;i++){const a=i/14*6.28,t=i%2?.12:.2,l=new THREE.Mesh(new THREE.PlaneGeometry(.13,.07),new THREE.MeshStandardMaterial({color:i<7?0x1f6a3a:0xd8283a,side:THREE.DoubleSide,roughness:.6}));l.position.set(Math.cos(a)*t,.32+(i>=7?.04:0),Math.sin(a)*t);l.rotation.set(-1.1,-a+Math.PI/2,0);l.rotation.order='YXZ';l.rotation.y=-a;g.add(l)}SPH(g,.03,M(0xffd23a),0,.37,0)}],
   ['xglobe','Giant Snow Globe',2600,1,1,0xbfe4ff,(g,c)=>{CY(g,.3,.34,.2,WD(0x6a4a30,.45),0,.1,0,18);RB(g,.3,.06,.02,MTL(0xf2c14e,.3),0,.12,.33,.005);const gl=new THREE.Mesh(new THREE.SphereGeometry(.32,24,16),new THREE.MeshStandardMaterial({color:0xdff4ff,transparent:true,opacity:.25,roughness:.02,depthWrite:false}));gl.position.y=.48;g.add(gl);
     SPH(g,.26,M(0xffffff,{roughness:.9}),0,.24,0,1,.25,1);const t=new THREE.Group();t.position.set(-.08,.27,0);g.add(t);xTree(t,.32,{seed:3,tiers:3,baubles:3});SPH(g,.06,M(0xffffff),.1,.33,.04);SPH(g,.045,M(0xffffff),.1,.42,.04);SPH(g,.01,M(0xff8a3a),.1,.42,.09);for(let i=0;i<20;i++)SPH(g,.008,M(0xffffff),(Math.random()-.5)*.4,.3+Math.random()*.35,(Math.random()-.5)*.4)}],
-  ['xginger','Gingerbread House',2200,1,1,0xb06a3a,(g,c)=>{RB(g,.5,.62,.5,WD(0xc89a62,.45),0,.31,0,.02);const h=new THREE.Group();h.position.y=.62;g.add(h);const gb=M(0xb06a3a,{roughness:.8}),ic=M(0xffffff,{roughness:.5});RB(h,.34,.24,.28,gb,0,.12,0,.01);[-1,1].forEach(s=>{const r=RB(h,.4,.03,.22,ic,0,.3,s*.09,.01);r.rotation.x=s*.75});
+  ['xginger','Gingerbread House',2200,1,1,0xb06a3a,(g,c)=>{const h=new THREE.Group();h.position.y=0;g.add(h);const gb=M(0xb06a3a,{roughness:.8}),ic=M(0xffffff,{roughness:.5});RB(h,.34,.24,.28,gb,0,.12,0,.01);[-1,1].forEach(s=>{const r=RB(h,.4,.03,.22,ic,0,.3,s*.09,.01);r.rotation.x=s*.75});
     RB(h,.08,.12,.01,M(0x7a3a1a),0,.06,.145,.003);[[-.1,.15],[.1,.15]].forEach(([x,y])=>RB(h,.06,.06,.01,M(0xffd23a),x,y,.145,.003));for(let i=0;i<6;i++)SPH(h,.018,new THREE.MeshStandardMaterial({color:XCOL[i%5]}),-.15+i*.06,.25,.15)}],
-  ['xcandles','Christmas Candles',800,1,1,0xffffff,(g,c)=>{RB(g,.5,.62,.5,WD(0xc89a62,.45),0,.31,0,.02);[[-.12,.22],[0,.3],[.12,.18]].forEach(([x,h],i)=>{CY(g,.045,.045,h,M(0xfff6ea,{roughness:.5}),x,.62+h/2,0,12);const f=SPH(g,.02,new THREE.MeshBasicMaterial({color:0xffc040}),x,.64+h,0,1,1.8,1);const s=glowSprite(0xffb050,.4,.6);s.position.set(x,.66+h,0);g.add(s);XTW.push({s,b:.6,ph:i*2})});
+  ['xcandles','Christmas Candles',800,1,1,0xffffff,(g0,c)=>{const g=new THREE.Group();g.position.y=-.6;g0.add(g);[[-.12,.22],[0,.3],[.12,.18]].forEach(([x,h],i)=>{CY(g,.045,.045,h,M(0xfff6ea,{roughness:.5}),x,.62+h/2,0,12);const f=SPH(g,.02,new THREE.MeshBasicMaterial({color:0xffc040}),x,.64+h,0,1,1.8,1);const s=glowSprite(0xffb050,.4,.6);s.position.set(x,.66+h,0);g.add(s);XTW.push({s,b:.6,ph:i*2})});
     for(let i=0;i<10;i++){const a=i/10*6.28;SPH(g,.03,M(0x1f6a3a),Math.cos(a)*.2,.64,Math.sin(a)*.2)}SPH(g,.025,M(0xd8283a),.2,.67,0);SPH(g,.025,M(0xd8283a),-.18,.67,.08)}],
   ['xreindeerplush','Reindeer Plush',1100,1,1,0x9a6a40,(g,c)=>{const b=M(0x9a6a40,{roughness:.95}),l=M(0xd8b890,{roughness:.95});SPH(g,.18,b,0,.2,0,1.2,1,1);SPH(g,.1,l,0,.22,.14,1,1,.5);SPH(g,.13,b,0,.42,.1);SPH(g,.04,M(0xd8283a,{roughness:.3}),0,.4,.23);SPH(g,.015,M(0x111111),-.05,.46,.21);SPH(g,.015,M(0x111111),.05,.46,.21);
     [-1,1].forEach(s=>{const a=CY(g,.012,.012,.18,M(0x5a3a22),s*.07,.6,.06,4);a.rotation.z=s*-.4;const a2=CY(g,.01,.01,.08,M(0x5a3a22),s*.12,.66,.06,4);a2.rotation.z=s*.5;SPH(g,.05,b,s*.14,.04,.1,1,.6,1.3)})}]]);}
@@ -7156,7 +7157,7 @@ function openXmas(tab){const X=xmasState(),B=(price,what,fn)=>{if(S.bones<price)
    {id:'tk',label:'Christmas tasks',render(b){pg(b,'Merry Christmas! Complete these festive tasks for special rewards.');xmasTaskBlock(b)}},
    {id:'pr',label:'Presents',render(b){pg(b,'Wrapped presents to give to your friends. Talk to a friend while carrying one to give it to them. Each friend can get one present this Christmas.');const g=el('div','grid');
      g.appendChild(card(swI('present'),'Christmas Present','500 bones · you have '+count('present')+' · given '+Object.keys(X.gave).length+'/'+Object.keys(FR).length,()=>B(500,'a present',()=>{if(!give('present')){toast('Your pockets are full!');addBones(500);return}toast('You wrapped a Christmas present!');openXmas('pr')})));b.appendChild(g)}},
-   {id:'hm',label:'Home decorations',render(b){pg(b,'Festive decorations for inside your home. They go straight into your storage.');const g=el('div','grid');XHOME.forEach(id=>{const f=FURN[id];g.appendChild(card(swF(id),f.name,f.price.toLocaleString()+' bones'+(S.furn[id]?' · own '+S.furn[id]:''),()=>B(f.price,f.name,()=>{gainFurn(id);toast(f.name+' added to your storage!');openXmas('hm')})))});b.appendChild(g)}},
+   {id:'hm',label:'Home decorations',render(b){pg(b,'Festive decorations for inside your home. They go straight into your storage. Wall decorations (wreaths, stockings, garlands, lights and bunting) hang on the wall, so they can go above fireplaces, sofas and shelves. Small pieces like the tabletop tree, candles and gingerbread house sit on top of tables.');const g=el('div','grid');XHOME.forEach(id=>{const f=FURN[id];g.appendChild(card(swF(id),f.name,f.price.toLocaleString()+' bones'+(S.furn[id]?' · own '+S.furn[id]:''),()=>B(f.price,f.name,()=>{gainFurn(id);toast(f.name+' added to your storage!');openXmas('hm')})))});b.appendChild(g)}},
    {id:'is',label:'Island decorations',render(b){pg(b,'Christmas decorations for the island. Place them from My items (Franky menu or your phone).');const g=el('div','grid');XISL.forEach(id=>{const[n,pr]=ISLC[id],have=ISLS().inv[id]||0;g.appendChild(card({img:islIcon(id)},n,pr.toLocaleString()+' bones'+(have?' · '+have+' to place':''),()=>B(pr,n,()=>{const L=ISLS();L.inv[id]=(L.inv[id]||0)+1;toast(n+' is ready to place from My items!');openXmas('is')})))});b.appendChild(g)}}],tab||'tk')}
 // ---- presents for friends
 const XTHANK={bonnie:"A present for ME? Oh Max, you're the sweetest! I'm giving you a big hug!",franky:"Well I never! Wrapped with proper corners too. Merry Christmas, mate!",alphonso:"How very thoughtful! I shall open it by the fire with a cup of cocoa.",bella:"Darling, the wrapping alone is a work of art! Merry Christmas!",krug:"For me? Ho ho! Best catch I've had all year!",xam:"Ooh! Mum always said the best presents come from the heart. Thank you, Max!",lottie:"A present? Now THAT'S what I call a jackpot! Merry Christmas, sweetie!",rio:"Thank you, my friend. In my home town we say: a gift shared is joy doubled.",betty:"A present?! I'll guard it with my life! ...Okay, I'm opening it now. Merry Christmas, partner!",flower:"Eeee! It's wrapped in a bow! I LOVE bows! Merry Christmas, Max!",blossom:"Is it a bug? It's not a bug. Even better! Merry Christmas, Max!"};
@@ -7192,6 +7193,61 @@ function xmasStep(dt){XW.t+=dt;const t=XW.t,nk=nightK;
   if(deep>.45&&!SEA.on){if(!XW.lp)XW.lp={x:P.x,z:P.z,s:1};const d=Math.hypot(P.x-XW.lp.x,P.z-XW.lp.z);if(d>.34){XW.lp.s=-XW.lp.s;XW.lp.x=P.x;XW.lp.z=P.z;let f=XW.fp[XW.fpi];if(!f){f=new THREE.Mesh(new THREE.CircleGeometry(.075,10),new THREE.MeshBasicMaterial({color:0x9fb2cc,transparent:true,opacity:.5,depthWrite:false}));f.rotation.x=-Math.PI/2;f.scale.set(1,1.4,1);f.renderOrder=1;scene.add(f);XW.fp[XW.fpi]=f}
     const sx=Math.cos(P.face)*.09*XW.lp.s,sz=-Math.sin(P.face)*.09*XW.lp.s;f.position.set(P.x+sx,gy(P.x+sx,P.z+sz)+.025,P.z+sz);f.rotation.z=-P.face;f.userData.t=0;f.visible=true;XW.fpi=(XW.fpi+1)%70}}
   XW.fp.forEach(f=>{if(!f.visible)return;f.userData.t+=dt;const a=f.userData.t;f.material.opacity=Math.max(0,.5*(1-a/14))*Math.min(1,deep*1.5);if(a>14)f.visible=false})}
+
+// ================= WALL DECORATIONS: a separate wall layer, so wreaths, stockings and lights can go above fireplaces, sofas and shelves =================
+// Wall items hang flat against a wall. They only clash with other wall items, they never block walking, and they turn to face out from whichever wall they're on.
+{const add=(list)=>list.forEach(([id,n,p,w,d,c,b])=>{FURN[id]=Object.assign({id,name:n,price:p,w,d,rug:false,soft:true,gift:false,wall:true,c});KBUILD[id]=b});
+ const gm=()=>M(0x1f6a3a,{roughness:.85}),rd=()=>M(0xd8283a,{roughness:.6});
+ add([
+  ['xmantel','Mantel Garland',1600,2,1,0x1f6a3a,(g,c)=>{const R=rng(321);for(let i=0;i<26;i++){const t=i/25,x=-.88+t*1.76,y=1.16-Math.sin(t*Math.PI*3)*.05-(i%5===0?.04:0);SPH(g,.07,gm(),x,y,-.12+Math.sin(i)*.03,1.2,.8,1)}
+    for(let i=0;i<7;i++){const x=-.8+i*.27;if(i%2)SPH(g,.04,new THREE.MeshStandardMaterial({color:XCOL[i%5],metalness:.6,roughness:.2}),x,1.13,-.02);else{const pc=CY(g,.025,.04,.08,WD(0x7a4a2a,.8),x,1.2,-.08,6)}}
+    xLightsLine(g,Array.from({length:12},(_,i)=>[-.85+i*.155,1.2-Math.sin(i/11*Math.PI*3)*.04,-.03]),.7);
+    [[-.55,.16],[.62,.12]].forEach(([x,h],k)=>{CY(g,.04,.04,h,M(0xfff6ea,{roughness:.5}),x,1.2+h/2,-.12,10);SPH(g,.018,new THREE.MeshBasicMaterial({color:0xffc040}),x,1.22+h,-.12,1,1.8,1);const s=glowSprite(0xffb050,.35,.55);s.position.set(x,1.24+h,-.12);g.add(s);XTW.push({s,b:.55,ph:k*2})})}],
+  ['xstockfire','Fireplace Stockings',1900,2,1,0xd8283a,(g,c)=>{RB(g,1.9,.05,.4,WD(0x6a4a30,.5),0,1.15,-.25,.01);[[-.6,0xd8283a],[-.2,0x3ad86a],[.2,0xffffff],[.6,0x3a8aff]].forEach(([x,col],i)=>{const s=new THREE.Group();s.position.set(x,1.08,-.03);g.add(s);CY(s,.006,.006,.06,MTL(0xd4a83c,.3),0,.04,0,4);
+    const m=M(col,{roughness:.85});RB(s,.15,.3,.05,m,0,-.15,0,.03);RB(s,.13,.09,.05,m,.06,-.3,0,.03);RB(s,.17,.08,.06,M(col===0xffffff?0xd8283a:0xffffff,{roughness:.9}),0,.02,0,.02);
+    const lt=document.createElement('canvas');lt.width=64;lt.height=32;const q=lt.getContext('2d');q.fillStyle='#fff6ea';q.fillRect(0,0,64,32);q.fillStyle='#7a4a2a';q.font='700 20px Fredoka, sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(['MAX','BONNIE','FRANKY','BETTY'][i].slice(0,6),32,17);
+    const tag=new THREE.Mesh(new THREE.PlaneGeometry(.13,.065),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(lt)}));tag.position.set(0,.02,.035);s.add(tag)})}],
+  ['xicicle','Icicle Lights',1400,2,1,0xe8f6ff,(g,c)=>{RB(g,1.9,.02,.02,M(0xffffff),0,2.15,-.44,.003);for(let i=0;i<16;i++){const x=-.9+i*.12,l=.1+((i*7)%5)*.05;CY(g,.004,.004,l,M(0xffffff),x,2.15-l/2,-.43,3);const s=glowSprite(0xe8f6ff,.22,.6);s.position.set(x,2.15-l,-.42);g.add(s);XTW.push({s,b:.6,ph:i});SPH(g,.012,new THREE.MeshBasicMaterial({color:0xf0faff}),x,2.15-l,-.42)}}],
+  ['xwallstar','Light-up Wall Star',1100,1,1,0xffd23a,(g,c)=>{xStar(g,0,1.6,-.4,.22)}],
+  ['xbunting','Merry Christmas Bunting',1200,2,1,0xd8283a,(g,c)=>{const L='MERRYXMAS'.split('');CY(g,.004,.004,1.9,M(0xffffff),0,1.95,-.42,3).rotation.z=Math.PI/2;L.forEach((ch,i)=>{const x=-.84+i*.21,y=1.95-Math.sin(i/(L.length-1)*Math.PI)*.12;
+    const cv=document.createElement('canvas');cv.width=64;cv.height=64;const cx=cv.getContext('2d');cx.fillStyle=['#d8283a','#1f6a3a','#ffd23a'][i%3];cx.beginPath();cx.moveTo(0,0);cx.lineTo(64,0);cx.lineTo(32,64);cx.fill();cx.fillStyle=i%3===2?'#7a2a1a':'#fff';cx.font='700 30px Fredoka, sans-serif';cx.textAlign='center';cx.fillText(ch==='X'?'★':ch,32,32);
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(.18,.18),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,side:THREE.DoubleSide}));f.position.set(x,y-.1,-.41);g.add(f)})}],
+  ['xcards','Christmas Card Line',900,2,1,0xfff6ea,(g,c)=>{CY(g,.004,.004,1.8,M(0xc8a060),0,1.5,-.43,3).rotation.z=Math.PI/2;const cs=[0xd8283a,0x1f6a3a,0x3a8aff,0xffffff,0xffd23a,0xb07ae8];for(let i=0;i<8;i++){const x=-.78+i*.22,y=1.5-Math.sin(i/7*Math.PI)*.06;RB(g,.14,.18,.01,M(cs[i%6],{roughness:.7}),x,y-.1,-.42,.002);RB(g,.06,.06,.012,M(i%2?0xffffff:0xffd23a),x,y-.1,-.415,.002);RB(g,.02,.04,.02,WD(0xc8a060,.6),x,y,-.42,.002)}}],
+  ['xmistle','Mistletoe',600,1,1,0x5ab84a,(g,c)=>{CY(g,.006,.006,.5,M(0xd8283a),0,1.95,-.3,4);const b=new THREE.Group();b.position.set(0,1.65,-.3);g.add(b);for(let i=0;i<9;i++){const a=i/9*6.28;const l=new THREE.Mesh(new THREE.PlaneGeometry(.12,.05),new THREE.MeshStandardMaterial({color:0x5ab84a,side:THREE.DoubleSide}));l.position.set(Math.cos(a)*.06,-.02-(i%3)*.03,Math.sin(a)*.06);l.rotation.set(.5,a,0);b.add(l)}for(let i=0;i<5;i++)SPH(b,.018,M(0xffffff,{roughness:.3}),(Math.random()-.5)*.08,-.05,(Math.random()-.5)*.08);const bw=SPH(b,.04,M(0xd8283a),0,.03,0,1.6,.8,.6)}]]);
+ ['xwreath','xstocking','xlights'].forEach(id=>{FURN[id].wall=true;FURN[id].soft=true});
+ XHOME.splice(XHOME.indexOf('xlights')+1,0,'xmantel','xstockfire','xicicle','xwallstar','xbunting','xcards','xmistle');
+}
+// which way a wall item must face at this spot: 0 back wall, 1 right wall, 3 left wall, -1 not on a wall
+function wallR(id,i,j){const N=RM().n,f0=fpOf(id,0),f1=fpOf(id,1);if(j===0&&i>=0&&i+f0.w<=N)return 0;if(i===0&&j>=0&&j+f1.d<=N-1)return 3;if(i+f1.w===N&&j>=0&&j+f1.d<=N-1)return 1;return -1}
+function wallSnap(id,ti,tj){const N=RM().n;const c=[];const f0=fpOf(id,0),f1=fpOf(id,1);
+  c.push({r:0,i:Math.max(0,Math.min(N-f0.w,ti-Math.floor((f0.w-1)/2))),j:0,d:tj});c.push({r:3,i:0,j:Math.max(0,Math.min(N-1-f1.d,tj-Math.floor((f1.d-1)/2))),d:ti});c.push({r:1,i:N-f1.w,j:Math.max(0,Math.min(N-1-f1.d,tj-Math.floor((f1.d-1)/2))),d:N-1-ti});
+  c.sort((a,b)=>a.d-b.d);return c[0]}
+const placeTarget0=placeTarget;
+placeTarget=function(){if(!placing||!FURN[placing.id]||!FURN[placing.id].wall)return placeTarget0();const[ti,tj]=frontCell(),s=wallSnap(placing.id,ti,tj);placing.r=s.r;return{i:s.i,j:s.j,f:fpOf(placing.id,s.r)}};
+const rdMoveTo0=rdMoveTo;
+rdMoveTo=function(x,z){const s=REDEC&&REDEC.sel;if(!s||!FURN[s.it.id].wall)return rdMoveTo0(x,z);const N=RM().n,ti=Math.max(0,Math.min(N-1,Math.floor(x+N/2))),tj=Math.max(0,Math.min(N-1,Math.floor(z+N/2))),w=wallSnap(s.it.id,ti,tj);
+  if(w.i!==s.i||w.j!==s.j||w.r!==s.r){s.i=w.i;s.j=w.j;s.r=w.r;REDEC.moved=true;rdShow()}};
+// move wall decorations that were placed before this update onto the nearest free wall spot
+function wallMigrate(room){if(!room||!room.items)return;const save0=S.room;room.items.forEach(it=>{const fu=FURN[it.id];if(!fu||!fu.wall)return;const N=room.n;
+  const ok=(i,j,r)=>{const f=fpOf(it.id,r);if(r===0?j!==0:r===3?i!==0:r===1?i+f.w!==N:true)return false;if(i<0||j<0||i+f.w>N||j+f.d>N)return false;
+    return !room.items.some(o=>o!==it&&FURN[o.id]&&FURN[o.id].wall&&wallClash(it.id,o.id)&&(()=>{const g=fpOf(o.id,o.r);return i<o.i+g.w&&o.i<i+f.w&&j<o.j+g.d&&o.j<j+f.d})())};
+  if(ok(it.i,it.j,it.r))return;let best=null,bd=1e9;for(const r of[0,1,3])for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!ok(i,j,r))continue;const d=Math.hypot(i-it.i,j-it.j);if(d<bd){bd=d;best={i,j,r}}}if(best)Object.assign(it,best)})}
+// wall height bands: pieces only clash with others in the same band, so a mantel garland and stockings can share the fireplace
+const WALLB={xwreath:['mid'],xstocking:['mid'],xlights:['mid','top'],xmantel:['mantel'],xstockfire:['low'],xicicle:['top'],xwallstar:['mid'],xbunting:['top'],xcards:['mid'],xmistle:['top']};
+function wallClash(a,b){const A=WALLB[a]||['mid'],B=WALLB[b]||['mid'];return A.some(x=>B.includes(x))}
+// small festive pieces can sit on top of tables, shelves, counters and the mantel
+['xtreemini','xcandles','xginger','xglobe','xpoinsettia','xreindeerplush','cactustrio','orchidpot','lavenderpot'].forEach(id=>{if(FURN[id])FURN[id].top=true});
+function stackBase(id,i,j,r,ignore){const N=RM().n,f=fpOf(id,r);if(i<0||j<0||i+f.w>N||j+f.d>N)return null;let base=null;
+  for(let a=i;a<i+f.w;a++)for(let b=j;b<j+f.d;b++){const its=itemsAt(a,b).filter(o=>o!==ignore&&FURN[o.id]&&!FURN[o.id].rug&&!FURN[o.id].wall);if(its.some(o=>FURN[o.id].top))return null;if(its.length!==1)return null;if(base&&base!==its[0])return null;base=its[0]}
+  if(!base)return null;const g=FM.get(base);if(!g)return null;const t=surfaceY(g,base);return t>=.25&&t<=1.5?t:null}
+// the height of the flat top of a piece of furniture (its table top or mantel), ignoring small things standing on it
+function surfaceY(g,it){if(g.userData.surfY!=null)return g.userData.surfY;const f=fpOf(it.id,it.r),area=f.w*f.d;let t=0;try{g.updateMatrixWorld(true);g.traverse(m=>{if(!m.isMesh||!m.geometry||m.isSprite)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const bb=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);if(!isFinite(bb.max.y))return;const a=(bb.max.x-bb.min.x)*(bb.max.z-bb.min.z);if(a>=area*.3&&bb.max.y<1.6)t=Math.max(t,bb.max.y)})}catch(e){}g.userData.surfY=t;return t}
+function stackY(it){const t=stackBase(it.id,it.i,it.j,it.r,it);return t||0}
+const canPlace0=canPlace;
+canPlace=function(id,i,j,r,ignore){if(canPlace0(id,i,j,r,ignore))return true;const fu=FURN[id];return !!(fu&&fu.top&&stackBase(id,i,j,r,ignore))};
+const addFurnMesh1=addFurnMesh;
+addFurnMesh=function(it){addFurnMesh1(it);try{const fu=FURN[it.id];if(!fu)return;if(fu.top){const g=FM.get(it);if(g)g.position.y=stackY(it);return}
+  const f=fpOf(it.id,it.r);RM().items.forEach(o=>{if(o===it||!FURN[o.id]||!FURN[o.id].top)return;const g=FM.get(o);if(!g)return;const h=fpOf(o.id,o.r);if(o.i<it.i+f.w&&it.i<o.i+h.w&&o.j<it.j+f.d&&it.j<o.j+h.d)g.position.y=stackY(o)})}catch(e){}};
 
 // ================= MAIN ISLAND EXPANSION: new land, plots, nature and a lighthouse =================
 // new land is added to the island shape (see ISL); this fills it with trees, flowers, grass, rocks and palms
@@ -7761,6 +7817,7 @@ function startGame(n,st){ac();resetRuntime();slot=n;S=st;try{treeApply()}catch(e
   S.st=S.st||{cat:{},id:{},chat:{},gift:{},req:{}};S.ach=S.ach||{};S.wd=S.wd||{own:{},jacket:null,hat:null};S.wd.own=S.wd.own||{};setPlayerLook(S.look);wearRefresh();buildArch();
   if(!S.adv2){S.adv2=1;if(S.intro)setTimeout(()=>toast('Your friends have new adventures for you! Check the Tasks app.'),6500)}
   try{xmasBuild()}catch(e){console.warn('xmas',e)}
+  try{wallMigrate(S.room);Object.values(S.rooms||{}).forEach(wallMigrate)}catch(e){console.warn('wall',e)}
   if(xmasOn()&&!S['xmasNews'+xmasYear()]){S['xmasNews'+xmasYear()]=1;if(S.intro)setTimeout(()=>toast('🎄 Merry Christmas! Visit the Christmas Market by the big tree in the middle of the island for presents, decorations and festive tasks.'),9000)}
   if(!S.twinsNews){S.twinsNews=1;if(S.intro)setTimeout(()=>toast("The island has grown! New land in the north-west, north-east and south-west, plus Flower & Blossom's Flower Shop on the east side."),16500)}
   if(!S.bettyNews){S.bettyNews=1;if(S.intro)setTimeout(()=>toast("New friend! Meet Betty, the island's head of security, at her lookout by the dock."),13500)}
