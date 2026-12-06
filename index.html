@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='94';
+window.APPV='95';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -3809,7 +3809,7 @@ function startPlace(id,fromItem){if(!inside||!isHome())return;closeSheet();placi
   const ind=mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x5cb64a,transparent:true,opacity:.45,depthWrite:false}),0,.03,0);ind.rotation.x=-Math.PI/2;ghost.userData.ind=ind;
   roomG.add(ghost);roomG.add(ind);$('placeBar').hidden=false;uiMode()}
 function placeTarget(){const f=fpOf(placing.id,placing.r);const[ti,tj]=frontCell();return{i:ti-Math.floor((f.w-1)/2),j:tj-Math.floor((f.d-1)/2),f}}
-function placeStep(){if(!placing||!ghost)return;const N=S.room.n,{i,j,f}=placeTarget();const ok=canPlace(placing.id,i,j,placing.r,null);
+function placeStep(){if(!placing||!ghost)return;const N=RM().n,{i,j,f}=placeTarget();const ok=canPlace(placing.id,i,j,placing.r,null);
   const top=FURN[placing.id].top?(stackBase(placing.id,i,j,placing.r,null)||0):ok||FURN[placing.id].rug||FURN[placing.id].wall?0:furnTopUnder(placing.id,i,j,placing.r);ghost.position.set(-N/2+i+f.w/2,top?top+.1:0,-N/2+j+f.d/2);ghost.rotation.y=-placing.r*Math.PI/2;const ind=ghost.userData.ind;ind.position.set(ghost.position.x,top?top+.05:.03,ghost.position.z);ind.scale.set(f.w,f.d,1);ind.material.color.setHex(ok?0x5cb64a:0xe8577a)}
 function doPlace(){const{i,j}=placeTarget();if(!canPlace(placing.id,i,j,placing.r,null)){toast("It won't fit there.");sfx.no();return}
   const it=Object.assign({},placing.from||{},{id:placing.id,i,j,r:placing.r});RM().items.push(it);addFurnMesh(it);endGhost();sfx.place();save()}
@@ -7687,6 +7687,16 @@ Object.assign(CATCHLINE,{cod:'An Atlantic Cod! Fish and chips, anyone?',sardine:
     const b=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:0xfff6a0}));b.position.set(.43,.46,0);g.add(b);const s=glowSprite(0xfff0a0,.35,.7);s.position.copy(b.position);g.add(s);
     for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(.012,.05,4),M(0xffffff));t.position.set(.4,-.02+(i%2)*.04,-.06+i*.025);t.rotation.z=i%2?Math.PI:0;g.add(t)}}
   if(it&&it.id==='lanternfish'){for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.015,6,5),new THREE.MeshBasicMaterial({color:0x8af0ff}));b.position.set(-.25+i*.12,-.06,.08);g.add(b);const c=b.clone();c.position.z=-.08;g.add(c)}}}catch(e){}return g}}
+
+// ================= v95: furniture always sits inside its own floor squares =================
+// Some bigger models (pinball machine, pianos, desks, cookers...) were wider or deeper than the squares they use,
+// so against a wall they poked out through it. Measure each model once and gently centre / shrink it to fit.
+const FITSKIP=new Set(['stairs','lhstairs','plant','monstera','hangfern','arclamp','flowerarch','xtreein','xtreewhite','xtreepink','xtreegold','xtreeflock','xtreerainbow','xtreeblue','xtreeslim','xtreemini','xtreepot']),FITC={};
+{const bf0=buildFurn;buildFurn=function(id,it){const g=bf0(id,it);try{const f=FURN[id];if(!f||f.wall||FITSKIP.has(id)||/^pm/.test(id))return g;
+  let c=FITC[id];if(!c){g.updateMatrixWorld(true);const bb=new THREE.Box3();g.traverse(m=>{if(m.isMesh&&!m.isSprite&&!m.isInstancedMesh&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))}});
+    c={s:1,dx:0,dz:0};if(!bb.isEmpty()){const W=f.w-.04,D=f.d-.04,sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,ox=Math.max(-bb.min.x-W/2,bb.max.x-W/2),oz=Math.max(-bb.min.z-D/2,bb.max.z-D/2);
+      if(ox>.06||oz>.06){c.s=Math.max(.72,Math.min(1,W/sx,D/sz));const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;c.dx=ox>.06?-cx*c.s:0;c.dz=oz>.06?-cz*c.s:0}}FITC[id]=c}
+  if(c.s<1||c.dx||c.dz){const inner=new THREE.Group();while(g.children.length)inner.add(g.children[0]);inner.scale.setScalar(c.s);inner.position.set(c.dx,0,c.dz);g.add(inner)}}catch(e){}return g}}
 
 // ================= MAIN ISLAND EXPANSION: new land, plots, nature and a lighthouse =================
 // new land is added to the island shape (see ISL); this fills it with trees, flowers, grass, rocks and palms
