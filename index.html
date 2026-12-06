@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='93';
+window.APPV='94';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -7173,9 +7173,14 @@ function xmasAction(fp){if(!xmasOn()||!XW.g||inside||TRIP)return null;const X=xm
       Object.keys(FR).forEach(k=>{const n=NPC[k];if(n&&Math.hypot(n.x-XT.x,n.z-XT.z)<25)emote(k,'heart')});toast('✨ The Island Christmas Tree lights up the night! Merry Christmas, everyone! ✨');save();xmasCheck()}};
     return{t:'Admire the Christmas tree',f:()=>{toast(X.lit?'The lights twinkle and sparkle. Merry Christmas!':X.hung<8?'The tree needs more baubles. '+(8-X.hung)+' still to find around the island!':'It\'s beautiful! Come back after dark to switch on the lights.');smileT=2}}}
   return null}
-function xmasSnowAction(){if(inside||TRIP||W.deep<.5||S.tool!=='shovel')return null;for(const d of[1.5,1.9]){const p=front(d);if(islFree('xsnowman',p.x,p.z,0,null)&&!deckAt(p.x,p.z))return{t:'Build a snowman ☃',f:()=>xmasSnowman(p.x,p.z)}}return null}
-function xmasSnowman(x,z){const L=ISLS(),it={id:'xsnowman',x:Math.round(x*4)/4,z:Math.round(z*4)/4,r:Math.round(((P.face+Math.PI)%(Math.PI*2))/(Math.PI/4))%8};toolAnim=.6;sfx.dig();L.items.push(it);const o=islAddObj(it);o.g.scale.setScalar(.05);XW.grow=o.g;XW.growT=0;fxBits(V3(x,gy(x,z)+.4,z),0xffffff,24,1.6);
+function xmasSnowAction(){if(inside||TRIP||S.tool!=='shovel')return null;{const sm=snowmanFront();if(sm)return{t:'Knock down the snowman',f:()=>knockSnowman(sm)}}if(W.deep<.5)return null;for(const d of[1.5,1.9]){const p=front(d);if(islFree('xsnowman',p.x,p.z,0,null)&&!deckAt(p.x,p.z))return{t:'Build a snowman ☃',f:()=>xmasSnowman(p.x,p.z)}}return null}
+function xmasSnowman(x,z){const L=ISLS(),it={id:'xsnowman',b:1,x:Math.round(x*4)/4,z:Math.round(z*4)/4,r:Math.round(((P.face+Math.PI)%(Math.PI*2))/(Math.PI/4))%8};toolAnim=.6;sfx.dig();L.items.push(it);const o=islAddObj(it);o.g.scale.setScalar(.05);XW.grow=o.g;XW.growT=0;fxBits(V3(x,gy(x,z)+.4,z),0xffffff,24,1.6);
   if(xmasOn()){const X=xmasState();X.snowmen++;toast('You built a snowman! ☃'+(X.snowmen<2?' ('+X.snowmen+'/2)':''));xmasCheck()}else toast('You built a snowman! ☃');save()}
+function snowmanFront(){let best=null,bd=1e9;for(const d of[.9,1.4]){const p=front(d);ISLOBJ.forEach(o=>{if(o.it.id!=='xsnowman')return;const dd=Math.hypot(o.it.x-p.x,o.it.z-p.z);if(dd<1.0&&dd<bd){bd=dd;best=o.it}})}return best}
+function knockSnowman(it){const o=ISLOBJ.find(o=>o.it===it);if(!o)return;const x=it.x,z=it.z,y=gy(x,z);toolAnim=.6;sfx.dig();iedTake(it);
+  fxBits(V3(x,y+.5,z),0xffffff,40,2.2);fxBits(V3(x,y+1.1,z),0xffffff,20,1.4);if(typeof fxBits==='function')fxBits(V3(x,y+1.3,z),0xff8a3a,4,1.2);
+  if(!it.b){const L=ISLS();L.inv.xsnowman=(L.inv.xsnowman||0)+1;toast('Whoops! You knocked over the snowman. It went back to My items.')}else toast(['Splat! The snowman is a pile of snow again.','Down goes the snowman! Time to build a new one?','Max knocked the snowman over. Poof!'][Math.floor(Math.random()*3)]);
+  smileT=1.2;save()}
 function xmasMarks(mark){if(!xmasOn()||!XW.g)return;const X=xmasState();XB.forEach((p,i)=>{if(!X.bb[i])mark(p[0],p[1],'!','#d8283a')});mark(XT.x,XT.z,'★','#1f6a3a')}
 // ---- every frame: twinkling lights, bauble pick-ups, footprints in the snow, snow on roofs
 const SNOWCAPF=function(sh){THREE.Material.prototype.onBeforeCompile.call(this,sh);sh.uniforms.uSdeep=SEASU.deep;
