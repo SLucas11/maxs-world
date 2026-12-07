@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='95';
+window.APPV='96';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -3821,7 +3821,7 @@ function front(d=.9){return{x:P.x+Math.sin(P.face)*d,z:P.z+Math.cos(P.face)*d}}
 function nearestIn(list,x,z,r,filter){let best=null,bd=r;list.forEach((o,i)=>{if(filter&&!filter(o,i))return;const d=Math.hypot(o.x-x,o.z-z);if(d<bd){bd=d;best={o,i}}});return best}
 function getAction(){
   if(IPL)return islAction();if(IED)return iedAction();if(PLAY)return playAction();
-  if(!inside){const pa=parkAction();if(pa)return pa}
+  if(!inside){const la=typeof ladderAction==='function'&&ladderAction();if(la)return la;const pa=parkAction();if(pa)return pa}
   if(!inside&&TRIP){const ta=tripAction();if(ta)return ta}
   if(!inside&&!TRIP&&window.TJON&&onTJ(P.x,P.z)&&P.z-TKZ>TJ.z1-2.6)return{t:'Board the Island Hopper',f:openTravel};
   if(placing)return{t:'Place '+FURN[placing.id].name,f:doPlace};
@@ -5045,7 +5045,7 @@ function islBar(){const bar=$('placeBar');bar.hidden=false;const m=!!IPL,path=IP
   let c=$('pCount');if(!c){c=document.createElement('span');c.id='pCount';c.style.cssText='align-self:center;font-weight:600;padding:0 6px;color:var(--ink2)';bar.insertBefore(c,bar.firstChild)}
   c.textContent=IPL?(IPL.from?'Moving':'x'+(ISLS().inv[IPL.id]||0)):'Move mode'}
 function islEnd(){if(!IPL)return;if(IPL.g)scene.remove(IPL.g);if(IPL.from){ISLS().items.push(IPL.from);if(isPath(IPL.from.id))islPaths();else islAddObj(IPL.from)}IPL=null;ISLRING.parent&&scene.remove(ISLRING);$('placeBar').hidden=true;['pAuto','pCount'].forEach(k=>$(k)&&$(k).remove());$('pRot').hidden=false;$('pPlace').textContent='Place here';$('pCancel').textContent='Cancel';save()}
-function islPlace(){if(!IPL)return;const t=islTarget();if(!islFree(IPL.id,t.x,t.z,IPL.r,IPL.from)){if(!IPL.auto){toast("That spot won't work. Try somewhere flatter and clearer.");sfx.no()}return}
+function islPlace(){if(!IPL)return;const t=islTarget();if(!islFree(IPL.id,t.x,t.z,IPL.r,IPL.from)){if(!IPL.auto){toast(IPL.id==='ladder'?"Ladders go at the bottom of a hill. Walk up to a cliff and face it.":"That spot won't work. Try somewhere flatter and clearer.");sfx.no()}return}
   const it={id:IPL.id,x:t.x,z:t.z,r:IPL.r},L=ISLS();L.items.push(it);if(IPL.from){IPL.from=null}else L.inv[IPL.id]--;if(L.inv[IPL.id]<=0)delete L.inv[IPL.id];
   if(isPath(it.id))islPaths();else islAddObj(it);SHF=0;renderer.shadowMap.needsUpdate=true;sfx.tick();IPL.last=t.x+','+t.z;save();
   if(!(L.inv[IPL.id]>0)){const n=ISLC[IPL.id][0];islEnd();toast(isPath(it.id)?'All your '+n.toLowerCase()+' tiles are down!':n+' placed!')}else islBar()}
@@ -5235,7 +5235,7 @@ const PLAYS={
    else{const u=Math.min(1,(t-s.bt)/.5),p=wpos(g,.75,0,.8);setMax(p.x,p.y,p.z,f+Math.PI*1.25,0,0);legPose('stand',now);ball.position.set(.75*(1-u)*.6,.6+(.95-.6)*u+Math.sin(u*Math.PI)*.4,.8*(1-u)*.6);
     if(u>=1){ball.visible=false;ball.position.set(0,.9,0);toast(['Good fetch!',"Who's a good dog? Max is!",'Again, again!'][Math.floor(Math.random()*3)]);return 'done'}}},stop(s){const b=s.g.userData.parts.ball;b.visible=false;b.position.set(0,.9,0)}}};
 function parkNear(){if(inside||SEA.on||IPL||IED||SURF||POSE||PLAY)return null;const fx=Math.sin(P.face),fz=Math.cos(P.face);let best=null,bd=1e9;
-  ISLOBJ.forEach(o=>{if(!PLAYS[o.it.id])return;const B=islBox(o.it.id,o.it.x,o.it.z,o.it.r||0),rx=P.x-B.x,rz=P.z-B.z,lx=rx*B.ax[0][0]+rz*B.ax[0][1],lz=rx*B.ax[1][0]+rz*B.ax[1][1],qx=Math.max(-B.hw,Math.min(B.hw,lx)),qz=Math.max(-B.hd,Math.min(B.hd,lz)),dm=Math.hypot(lx-qx,lz-qz),cx=B.x+qx*B.ax[0][0]+qz*B.ax[1][0],cz=B.z+qx*B.ax[0][1]+qz*B.ax[1][1];
+  ISLOBJ.forEach(o=>{if(!PLAYS[o.it.id]||o.it.id==='ladder')return;const B=islBox(o.it.id,o.it.x,o.it.z,o.it.r||0),rx=P.x-B.x,rz=P.z-B.z,lx=rx*B.ax[0][0]+rz*B.ax[0][1],lz=rx*B.ax[1][0]+rz*B.ax[1][1],qx=Math.max(-B.hw,Math.min(B.hw,lx)),qz=Math.max(-B.hd,Math.min(B.hd,lz)),dm=Math.hypot(lx-qx,lz-qz),cx=B.x+qx*B.ax[0][0]+qz*B.ax[1][0],cz=B.z+qx*B.ax[0][1]+qz*B.ax[1][1];
     if(dm>1.1)return;const dx=cx-P.x,dz=cz-P.z,L=Math.hypot(dx,dz)||1;if((dx*fx+dz*fz)/L<.1&&dm>.3)return;if(dm<bd){bd=dm;best=o}});return best}
 function parkAction(){const o=parkNear();return o?{t:PLAYS[o.it.id].verb,f:()=>playStart(o)}:null}
 function playStart(o){if(PLAY)return;S.parkPlayed=S.parkPlayed||{};S.parkPlayed[o.it.id]=1;const d=PLAYS[o.it.id],s={o,g:o.g,id:o.it.id,d,t:0,ph:'hop',from:{x:max.position.x,y:max.position.y,z:max.position.z,face:P.face},home:{x:P.x,z:P.z}};s.to=d.start(s);PLAY=s;tapTgt=null;sfx.pick();busyPlay(true)}
@@ -7697,6 +7697,44 @@ const FITSKIP=new Set(['stairs','lhstairs','plant','monstera','hangfern','arclam
     c={s:1,dx:0,dz:0};if(!bb.isEmpty()){const W=f.w-.04,D=f.d-.04,sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,ox=Math.max(-bb.min.x-W/2,bb.max.x-W/2),oz=Math.max(-bb.min.z-D/2,bb.max.z-D/2);
       if(ox>.06||oz>.06){c.s=Math.max(.72,Math.min(1,W/sx,D/sz));const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;c.dx=ox>.06?-cx*c.s:0;c.dz=oz>.06?-cz*c.s:0}}FITC[id]=c}
   if(c.s<1||c.dx||c.dz){const inner=new THREE.Group();while(g.children.length)inner.add(g.children[0]);inner.scale.setScalar(c.s);inner.position.set(c.dx,0,c.dz);g.add(inner)}}catch(e){}return g}}
+
+// ================= v96: LADDERS — lean one against a hill and climb straight up =================
+ISLC.ladder=['Hill ladder',1800,'decor',.12];ISLFP.ladder=[.3,.25];
+// a ladder rising 1 unit; it gets stretched to the real height of the hill it leans on (climbs towards local +z)
+ISLM.ladder=function(){const g=new THREE.Group(),w=WD(0xb08050,.6),dk2=WD(0x7a5434,.7),R=1.25,Z=.67,A=Math.atan2(Z,R),L=Math.hypot(R,Z);
+  [-.24,.24].forEach(x=>{const r=CY(g,.035,.035,L,w,x,R/2,Z/2-.02,8);r.rotation.x=A;RB(g,.1,.04,.12,dk2,x,.02,-.02,.01)});
+  for(let i=1;i<=6;i++){const t=i/7.2,rg=CY(g,.025,.025,.5,dk2,0,t*R,t*Z-.02,6);rg.rotation.z=Math.PI/2}
+  [-.24,.24].forEach(x=>SPH(g,.04,dk2,x,R,Z-.02));return g};
+// find the edge of a hill in front of a spot. dirs: list of 8-way directions to try (0..7)
+function ladderScan(x,z,dirs,dmin,dmax){if(!walkable(x,z))return null;const h0=hL(x,z);let best=null;
+  for(const k of dirs){const a=k*Math.PI/4,dx=Math.sin(a),dz=Math.cos(a);for(let d=.15;d<=dmax;d+=.05){const px=x+dx*d,pz=z+dz*d,h=hL(px,pz);if(h<h0-.2)break;if(h-h0<.5)continue;
+      const rise=h-h0;if(rise>2.3||d<dmin)break;const lx=x+dx*(d+.6),lz=z+dz*(d+.6),l2x=x+dx*(d+.95),l2z=z+dz*(d+.95);
+      if(walkable(lx,lz)&&Math.abs(hL(lx,lz)-h)<.05&&walkable(l2x,l2z)&&Math.abs(hL(l2x,l2z)-h)<.05&&(!best||d<best.d))best={k,d,dx,dz,h0,h1:h,rise};break}}return best}
+// where the ladder should stand, for a raw spot in front of Max: the nearest hill edge, with the feet just short of it
+function ladderFit(x,z){const s=ladderScan(x,z,[0,1,2,3,4,5,6,7],0,2.6);if(!s)return null;const bx=Math.round((x+s.dx*(s.d-.62))*100)/100,bz=Math.round((z+s.dz*(s.d-.62))*100)/100;
+  if(!walkable(bx,bz)||Math.abs(hL(bx,bz)-s.h0)>.05)return null;return{x:bx,z:bz,r:s.k,rise:s.rise}}
+// the full climbing line for a placed ladder
+function ladderGeom(x,z,r){const s=ladderScan(x,z,[((r||0)%8+8)%8],.35,1.05);if(!s)return null;const ex=x+s.dx*s.d,ez=z+s.dz*s.d;
+  return{bx:x,bz:z,ex,ez,lx:ex+s.dx*.6,lz:ez+s.dz*.6,dx:s.dx,dz:s.dz,h0:s.h0,h1:s.h1,rise:s.rise,face:Math.atan2(s.dx,s.dz)}}
+{const t0=islTarget;islTarget=function(){const t=t0();if(!IPL||IPL.id!=='ladder')return t;const f=ladderFit(t.x,t.z);if(!f){if(IPL.g)IPL.g.scale.y=1.5;return t}IPL.r=f.r;if(IPL.g)IPL.g.scale.y=f.rise;return{x:f.x,z:f.z}};
+ const f0=islFree;islFree=function(id,x,z,r,ig){if(id==='ladder'&&!ladderGeom(x,z,r))return false;return f0(id,x,z,r,ig)};
+ const a0=islAddObj;islAddObj=function(it){const o=a0(it);if(it.id==='ladder'&&o&&o.g){const L=ladderGeom(it.x,it.z,it.r);o.lad=L;o.g.scale.y=L?L.rise:1.5}return o}}
+function ladderNear(){if(inside||SEA.on||IPL||IED||SURF||POSE||PLAY)return null;const h=hL(P.x,P.z);let best=null,bd=1.0;
+  ISLOBJ.forEach(o=>{if(o.it.id!=='ladder')return;const L=o.lad||(o.lad=ladderGeom(o.it.x,o.it.z,o.it.r));if(!L)return;
+    const db=Math.hypot(P.x-(L.bx-L.dx*.15),P.z-(L.bz-L.dz*.15)),dt=Math.hypot(P.x-L.lx,P.z-L.lz);
+    if(Math.abs(h-L.h0)<.1&&db<bd){bd=db;best={o,up:true}}if(Math.abs(h-L.h1)<.1&&dt<bd){bd=dt;best={o,up:false}}});return best}
+function ladderAction(){const n=ladderNear();return n?{t:n.up?'Climb up the ladder':'Climb down the ladder',f:()=>{LADUP=n.up;playStart(n.o)}}:null}
+let LADUP=true;
+PLAYS.ladder={verb:'Climb the ladder',
+ start(s){const L=s.o.lad;s.L=L;s.up=LADUP;const y0=gy(L.bx,L.bz),y1=gy(L.lx,L.lz);s.y0=y0;s.y1=y1;
+   return s.up?{x:L.bx-L.dx*.05,y:y0,z:L.bz-L.dz*.05,face:L.face}:{x:L.lx-L.dx*.2,y:y1,z:L.lz-L.dz*.2,face:L.face}},
+ step(s,dt,now){const L=s.L,T=Math.max(1.1,.75*L.rise),t=s.t;if(!s.snd&&t>.05){s.snd=1;tone(520,.06,'triangle',.05);setTimeout(()=>tone(600,.06,'triangle',.05),250)}
+   const at=(u)=>({x:L.bx+(L.ex-L.bx)*u,y:s.y0+(s.y1-s.y0)*u,z:L.bz+(L.ez-L.bz)*u});
+   if(s.up){if(t<T){const u=t/T,p=at(u);setMax(p.x-L.dx*.08,p.y+.05,p.z-L.dz*.08,L.face,-1.0,0);legPose('climb',now)}
+     else if(t<T+.3){const u=(t-T)/.3,x=L.ex+(L.lx-L.ex)*u,z=L.ez+(L.lz-L.ez)*u;setMax(x,s.y1+.05*(1-u),z,L.face,-1.0*(1-u),0);legPose('run',now)}else{toast(['Made it to the top!','Up we go! What a view.','Max climbed the ladder like a pro!'][Math.floor(Math.random()*3)]);return 'done'}}
+   else{if(t<.3){const u=t/.3,sx=L.lx-L.dx*.2,sz=L.lz-L.dz*.2,x=sx+(L.ex-sx)*u,z=sz+(L.ez-sz)*u;setMax(x,s.y1,z,L.face,-1.0*u,0);legPose('run',now)}
+     else if(t<.3+T){const u=1-(t-.3)/T,p=at(u);setMax(p.x-L.dx*.08,p.y+.05,p.z-L.dz*.08,L.face,-1.0,0);legPose('climb',now)}
+     else if(t<.6+T){const u=(t-.3-T)/.3;setMax(L.bx-L.dx*(.08+u*.5),s.y0,L.bz-L.dz*(.08+u*.5),L.face,-1.0*(1-u),0);legPose('run',now)}else return 'done'}}};
 
 // ================= MAIN ISLAND EXPANSION: new land, plots, nature and a lighthouse =================
 // new land is added to the island shape (see ISL); this fills it with trees, flowers, grass, rocks and palms
