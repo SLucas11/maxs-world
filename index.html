@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='96';
+window.APPV='97';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -7735,6 +7735,24 @@ PLAYS.ladder={verb:'Climb the ladder',
    else{if(t<.3){const u=t/.3,sx=L.lx-L.dx*.2,sz=L.lz-L.dz*.2,x=sx+(L.ex-sx)*u,z=sz+(L.ez-sz)*u;setMax(x,s.y1,z,L.face,-1.0*u,0);legPose('run',now)}
      else if(t<.3+T){const u=1-(t-.3)/T,p=at(u);setMax(p.x-L.dx*.08,p.y+.05,p.z-L.dz*.08,L.face,-1.0,0);legPose('climb',now)}
      else if(t<.6+T){const u=(t-.3-T)/.3;setMax(L.bx-L.dx*(.08+u*.5),s.y0,L.bz-L.dz*(.08+u*.5),L.face,-1.0*(1-u),0);legPose('run',now)}else return 'done'}}};
+
+// ================= v97: TEN MORE OF XAM'S STORIES ABOUT MUM (new ones are told first) =================
+const MUMNEW=[
+ ["Max... do you remember Barbour?","Your favourite toy in the whole world. The soft brown one with the floppy ear you chewed flat.","You carried him everywhere, even to the vet. Mum said Barbour had been to more places than she had!","When you had to go away, you left Barbour in my bed, right where I sleep.","Mum told me, 'Max wants you to have him, so you'll always remember your big brother.'","I still have him, Max. He's at the surf shack, next to my pillow. I cuddle him every night. And every night I remember you."],
+ ["Remember when Mum taught us to share the water bowl?","You always let me drink first, even when you were really thirsty.","Mum said, 'That's what big brothers do.' I didn't know then how lucky I was."],
+ ["Mum used to wrap us up in her dressing gown after our walks in the rain.","We'd be two little wet heads poking out of the pocket and the collar.","She called us her soggy sausage rolls. Then she dried our ears with the hairdryer on warm."],
+ ["Once Mum let us help her decorate the Christmas tree.","I pulled a whole string of tinsel round the living room like a sparkly tail.","You carried one bauble very carefully to her. She put it right at the front. It's still my favourite bauble."],
+ ["Remember Mum's sunflowers that grew taller than the fence?","I thought they were giants watching us, so I barked at them every morning.","You sat under them in the shade like they were your best friends. Mum said you were her little gardener."],
+ ["Mum used to leave the radio on for us when she went to the shops.","You always sat by the door waiting for her car.","I always sat next to you, because if you were waiting, I wanted to be waiting too."],
+ ["Do you remember the night of the big fireworks?","I was shaking so much my ears wobbled. Mum held me under her chin and you pressed right up against my side.","Between you both, I wasn't scared any more. I was the cosiest little dog in the world."],
+ ["Mum used to sneak us a bit of her birthday cake every year.","Just a little bit, on a saucer, with a candle she didn't light.","She'd sing 'Happy birthday to Mum' and we'd both howl the high notes. Best choir in the street."],
+ ["Remember when Mum lost her keys?","We searched the whole house. You sniffed every cushion like a proper detective.","It was me who found them, in my bed! I'd been keeping them safe. Mum laughed for ages."],
+ ["Mum always said goodnight to us last thing before she turned off the light.","'Night night, Max. Night night, Xam. Love you both to the moon.'","I still say it to the stars every night, Max. I say it for her, and I say it for you."]];
+MUMSTORIES.push(...MUMNEW);
+CHAT.xam.push("Barbour says hello! Well... he would if he could. He's having a nap on my pillow.","I gave Barbour a little wash in the sea today. He's still your toy really, I'm just looking after him.");
+mumStory=function(){S.xs=S.xs||0;S.xn=S.xn||0;let st;if(S.xn<MUMNEW.length){st=MUMNEW[S.xn];S.xn++}else{st=MUMSTORIES[S.xs%MUMSTORIES.length];S.xs++}save();emote('xam','laugh');
+  const barb=st===MUMNEW[0];say('xam',st,null,()=>{emote('xam',barb?'love':Math.random()<.5?'heart':'love');const end=barb?["Thank you for Barbour, big bro. I'll look after him forever, I promise."]:["I miss her cuddles. But she'd be so happy we're together, right?","Telling Mum stories makes my tail wag all by itself.","I think Mum is smiling at us right now, wherever she is.","Shall I tell you another one tomorrow? I have loads more!","Mum would love that we're having adventures together.","Okay, your turn next time! I want to hear your Mum stories too.","I'm so lucky you're my big brother."];
+    say('xam',[end[Math.floor(Math.random()*end.length)]],null,()=>menuFor('xam',['Anything else, big bro?']))})};
 
 // ================= MAIN ISLAND EXPANSION: new land, plots, nature and a lighthouse =================
 // new land is added to the island shape (see ISL); this fills it with trees, flowers, grass, rocks and palms
