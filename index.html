@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='97';
+window.APPV='98';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -3886,7 +3886,7 @@ let dlg=null;
 function say(who,lines,opts,done){if(NPC[who])NPC[who].talk=true;dlg={who,lines:[].concat(lines).map(NM),i:0,opts,done,shown:0,typing:true,acc:0};$('dlg').hidden=false;const f=FR[who]||(window.XSPK&&XSPK[who]);$('dname').textContent=f?f.name:PNAME();$('dname').style.background=f?f.color:'#c99a20';$('dopts').innerHTML='';busy();showLine()}
 function showLine(){dlg.shown=0;dlg.typing=true;$('dtext').textContent='';$('dopts').innerHTML='';$('dnext').hidden=true}
 function dlgStep(dt){if(!dlg||!dlg.typing)return;dlg.acc+=dt*45;const txt=dlg.lines[dlg.i];const n=Math.min(txt.length,Math.floor(dlg.acc));
-  if(n>dlg.shown){if(Math.floor(n/2)>Math.floor(dlg.shown/2))blip(FR[dlg.who]?FR[dlg.who].pitch:500);dlg.shown=n;$('dtext').textContent=txt.slice(0,n)}if(n>=txt.length)finishLine()}
+  if(n>dlg.shown){if(Math.floor(n/2)>Math.floor(dlg.shown/2))blip(FR[dlg.who]?FR[dlg.who].pitch:(window.XSPK&&XSPK[dlg.who]&&XSPK[dlg.who].pitch)||500);dlg.shown=n;$('dtext').textContent=txt.slice(0,n)}if(n>=txt.length)finishLine()}
 function finishLine(){dlg.typing=false;$('dtext').textContent=dlg.lines[dlg.i];const last=dlg.i>=dlg.lines.length-1;
   if(last&&dlg.opts&&dlg.opts.length){$('dnext').hidden=true;dlg.opts.forEach(o=>{const b=document.createElement('button');b.textContent=o.t;b.onclick=e=>{e.stopPropagation();const d=dlg;closeDlg(true);o.f&&o.f()};$('dopts').appendChild(b)})}else $('dnext').hidden=false}
 function dlgAdvance(){if(!dlg)return;if(dlg.typing){dlg.acc=1e9;finishLine();return}if(dlg.i<dlg.lines.length-1){dlg.i++;dlg.acc=0;showLine();return}if(dlg.opts&&dlg.opts.length)return;const d=dlg.done;closeDlg();d&&d()}
@@ -4021,7 +4021,7 @@ function menuFor(k,lines){const o=[],qi=S.q[k],qs=Q[k];
   else{const r=S.d.req[k];if(r&&!r.done)o.push({t:'Need anything today?',f:()=>reqTalk(k)})}
   o.push({t:'Chat',f:()=>{const pool=CHAT[k];say(k,[pool[Math.floor(Math.random()*pool.length)]],null,()=>{emote(k,emoPick(k));menuFor(k,['Anything else?'])})}});if(k==='xam')o.splice(o.length-1,0,{t:'Tell me a story about Mum',f:mumStory});if(k==='rio'){if((S.q.rio||0)===1&&S.qa.rio&&!rioPlot())o.unshift({t:'Help Rio choose his plot',f:rioChoose});if((S.q.rio||0)>=5)o.splice(o.length-1,0,{t:'Choose the colour of your house',f:rioPaint})}
   if(k==='betty')o.splice(o.length-1,0,{t:'Any news from your patrol?',f:bettyStory});
-  {const xo=xmasGiveOpt(k);if(xo)o.splice(1,0,{t:xo.t,f:()=>{unbusy();xo.f()}})}
+  {const xo=xmasGiveOpt(k);if(xo)o.splice(1,0,{t:xo.t,f:()=>{unbusy();xo.f()}})}if(typeof cdayOpts==='function')cdayOpts(k).reverse().forEach(x=>o.splice(1,0,{t:x.t,f:()=>{unbusy();x.f()}}));
   if(k==='flower'||k==='blossom')o.splice(1,0,{t:'Browse the flower shop',f:()=>{unbusy();openFlorist()}});
   if(k==='lottie'){o.splice(o.length-1,0,{t:'Tell me one of your stories',f:lottieStory});o.splice(1,0,{t:roomKey==='lottie'?"Let's play a game!":'What games do you have?',f:()=>roomKey==='lottie'?lottieGames():say('lottie',["Roulette, blackjack and the slot machines, darling! Come inside Casino Paw-Yal in the north-east corner of the island and try your luck."],null,()=>menuFor('lottie',['Anything else, darling?']))})}
   if(k!=='lottie'&&GALA[k]&&galaOn()&&!(S.qf&&S.qf['gala'+k]))o.unshift({t:"Lottie's gala invitation!",f:()=>{S.qf=S.qf||{};S.qf['gala'+k]=1;save();say(k,[GALA[k]],null,()=>{toast('Invited '+FR[k].name+' to the Paw-Yal Gala! ('+galaN()+'/4)');menuFor(k,['Anything else?'])})}});if(TRIP&&TRIP.fr===k)o.unshift({t:'Enjoy the island together',f:()=>{const L=TRIPCHAT[TRIP.k];say(k,[L[Math.floor(Math.random()*L.length)]],null,()=>{emote(k,emoPick(k));menuFor(k,['Anything else?'])})}});
@@ -7753,6 +7753,177 @@ CHAT.xam.push("Barbour says hello! Well... he would if he could. He's having a n
 mumStory=function(){S.xs=S.xs||0;S.xn=S.xn||0;let st;if(S.xn<MUMNEW.length){st=MUMNEW[S.xn];S.xn++}else{st=MUMSTORIES[S.xs%MUMSTORIES.length];S.xs++}save();emote('xam','laugh');
   const barb=st===MUMNEW[0];say('xam',st,null,()=>{emote('xam',barb?'love':Math.random()<.5?'heart':'love');const end=barb?["Thank you for Barbour, big bro. I'll look after him forever, I promise."]:["I miss her cuddles. But she'd be so happy we're together, right?","Telling Mum stories makes my tail wag all by itself.","I think Mum is smiling at us right now, wherever she is.","Shall I tell you another one tomorrow? I have loads more!","Mum would love that we're having adventures together.","Okay, your turn next time! I want to hear your Mum stories too.","I'm so lucky you're my big brother."];
     say('xam',[end[Math.floor(Math.random()*end.length)]],null,()=>menuFor('xam',['Anything else, big bro?']))})};
+
+// ================= v98: CHRISTMAS DAY SPECIAL — Santa's visit, giant presents, snow and adventures =================
+function cdayOn(){const d=new Date();return d.getMonth()===11&&d.getDate()===25}
+function santaOn(){const d=new Date();return d.getMonth()===11&&(d.getDate()===25||(d.getDate()===24&&d.getHours()>=17))}
+function cdState(){const X=xmasState();if(!X.cd)X.cd={open:{},adv:{},lost:{},sb:{},merry:{},xam:0,santa:0,gpos:null,hi:0};return X.cd}
+window.XSPK=window.XSPK||{};XSPK.santa={name:'Santa Claus',color:'#c8202a',pitch:190};
+// lots of snow from Christmas Eve evening right through Christmas Day
+{const wn0=weatherNow;weatherNow=function(){if(santaOn()&&!(S&&S.wx&&S.wx!=='auto'))return'snow';return wn0()}}
+const CDW={g:null,santaOn:false,dayOn:false,cols:[],gp:[],lost:{},santa:null,deer:[],chk:0,t:0,anim:[],balls:[],sb:null,gather:[],hoho:0};
+// ---------- models
+function cdMerge(g,keep){const ks=new Set(keep||[]);try{mergeGroup(g,o=>{let q=o;while(q&&q!==g){if(ks.has(q))return true;q=q.parent}return false})}catch(e){}}
+function mkSanta(){const g=new THREE.Group(),red=M(0xc8202a,{roughness:.6}),fur=M(0xffffff,{roughness:1}),blk=M(0x1a1a1a,{roughness:.4}),skin=M(0xf6c8a8,{roughness:.7}),gd=MTL(0xf2c14e,.25);
+  [-1,1].forEach(s=>{RB(g,.17,.16,.26,blk,s*.13,.08,.03,.05);CY(g,.08,.085,.42,red,s*.13,.36,0,10)});
+  const body=new THREE.Group();g.add(body);SPH(body,.42,red,0,.86,0,1,1.05,.95);TOR(body,.38,.06,fur,0,.52,0,true);TOR(body,.425,.045,blk,0,.8,0,true);RB(body,.16,.12,.04,gd,0,.8,.43,.01);RB(body,.08,.05,.05,blk,0,.8,.44,.005);
+  RB(body,.07,.62,.03,fur,0,.82,.4,.02);SPH(body,.33,red,0,1.18,0);TOR(body,.2,.06,fur,0,1.4,0,true);
+  const arm=s=>{const a=new THREE.Group();a.position.set(s*.38,1.3,0);body.add(a);const sl=CY(a,.075,.09,.46,red,0,-.22,0,10);TOR(a,.085,.03,fur,0,-.44,0,true);SPH(a,.085,fur,0,-.52,0);return a};
+  const aL=arm(-1),aR=arm(1);aL.rotation.z=.25;aR.rotation.z=-.25;
+  const head=new THREE.Group();head.position.y=1.6;body.add(head);SPH(head,.21,skin,0,0,0);[-1,1].forEach(s=>{SPH(head,.055,M(0xf0909a,{roughness:.7}),s*.11,-.03,.15);SPH(head,.025,blk,s*.075,.05,.18);SPH(head,.04,fur,s*.08,.11,.17,1.4,.6,.6)});
+  SPH(head,.05,M(0xf0a090,{roughness:.6}),0,0,.21);const R=rng(25);for(let i=0;i<26;i++){const a=(R()-.5)*2.6,y=-.08-R()*.28;SPH(head,.075+R()*.03,fur,Math.sin(a)*(.17-(-y-.08)*.25),y,.08+Math.cos(a)*.1)}
+  [-1,1].forEach(s=>SPH(head,.07,fur,s*.07,-.06,.19,1.3,.7,.8));
+  const hat=new THREE.Group();hat.position.set(0,.12,-.01);hat.rotation.z=-.3;head.add(hat);const cn=new THREE.Mesh(new THREE.ConeGeometry(.2,.44,20),red);cn.position.y=.22;hat.add(cn);TOR(hat,.2,.055,fur,0,0,0,true);SPH(hat,.07,fur,0,.46,0);
+  // his sack of presents
+  const sk=new THREE.Group();sk.position.set(-.55,0,-.2);g.add(sk);SPH(sk,.32,M(0x8a5a30,{roughness:.95}),0,.32,0,1,1.1,1);TOR(sk,.12,.03,M(0xc8a060,{roughness:.9}),0,.66,0,true);
+  [[0xd8283a,0xffd23a,-.06,.05],[0x3a8aff,0xffffff,.08,-.04],[0x3ad86a,0xd8283a,0,.07]].forEach(([c,r2,x,z],i)=>xPresent(sk,x,z,.14,.14,.14,c,r2,i).position.y=.62+i*.03);
+  cdMerge(aR);cdMerge(aL);cdMerge(head);cdMerge(sk);cdMerge(body,[aR,aL,head]);cdMerge(g,[body,sk]);return{g,body,aR,aL,head}}
+function mkReindeer(rudolph){const g=new THREE.Group(),br=M(0x8a5a34,{roughness:.9}),lt=M(0xd8b48a,{roughness:.9}),ant=M(0xe8d8b0,{roughness:.7}),blk=M(0x2a1a10);
+  SPH(g,.3,br,0,.62,0,.75,.7,1.3);SPH(g,.18,lt,0,.55,.22,.9,.8,1);[[-.12,-.25],[.12,-.25],[-.12,.25],[.12,.25]].forEach(([x,z])=>{CY(g,.035,.03,.5,br,x,.27,z,6);CY(g,.04,.04,.06,blk,x,.03,z,6)});
+  const nk=new THREE.Group();nk.position.set(0,.8,.32);g.add(nk);const n1=CY(nk,.07,.09,.3,br,0,.1,0,8);n1.rotation.x=.5;const hd=new THREE.Group();hd.position.set(0,.26,.1);nk.add(hd);SPH(hd,.13,br,0,0,0,.9,.9,1.2);SPH(hd,.08,lt,0,-.04,.12);
+  [-1,1].forEach(s=>{SPH(hd,.022,blk,s*.07,.04,.1);const e=SPH(hd,.04,br,s*.1,.08,-.04,.5,1.2,.5);const a=new THREE.Group();a.position.set(s*.06,.1,-.03);a.rotation.z=-s*.35;hd.add(a);CY(a,.012,.016,.24,ant,0,.12,0,5);const t1=CY(a,.01,.012,.12,ant,s*.04,.16,0,5);t1.rotation.z=-s*.9;const t2=CY(a,.01,.012,.1,ant,-s*.02,.22,.02,5);t2.rotation.x=-.8});
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(rudolph?.045:.035,10,8),rudolph?new THREE.MeshBasicMaterial({color:0xff2a2a}):blk);nose.position.set(0,-.02,.21);hd.add(nose);
+  if(rudolph){const s=glowSprite(0xff3a3a,.45,.8);s.position.copy(nose.position);hd.add(s);g.userData.nose=s}
+  TOR(g,.2,.03,M(0xd8283a,{roughness:.5}),0,.72,.28,false);for(let i=0;i<3;i++)SPH(g,.025,MTL(0xf2c14e,.25),Math.sin(i-1)*.2,.6+Math.cos(i-1)*.05,.33);
+  g.userData.hd=hd;cdMerge(hd);cdMerge(g,[nk]);cdMerge(nk,[hd]);return g}
+function mkGiantPresent(seed){const R=rng(seed),C=[[0xd8283a,0xffd23a],[0x2a8a4a,0xffffff],[0x3a6ad8,0xf2c14e],[0xf2c14e,0xd8283a],[0xb07ae8,0xffffff],[0xffffff,0xd8283a],[0xff8ab0,0xffffff]],[c,rb]=C[seed%C.length];
+  const SZ=[[1.5,1.25],[1.75,1.5],[1.95,1.7]][seed%3],w=SZ[0],h=SZ[1],g=new THREE.Group(),bm=M(c,{roughness:.45}),rm=M(rb,{roughness:.3});RB(g,w,h,w,bm,0,h/2,0,.04);RB(g,w*.16,h+.01,w+.01,rm,0,h/2,0,.01);RB(g,w+.01,h+.01,w*.16,rm,0,h/2,0,.01);
+  const lid=new THREE.Group();lid.position.y=h;g.add(lid);RB(lid,w+.1,.2,w+.1,bm,0,.1,0,.04);RB(lid,w*.17,.21,w+.11,rm,0,.1,0,.01);RB(lid,w+.11,.21,w*.17,rm,0,.1,0,.01);
+  const BG=mkGiantPresent.bg||(mkGiantPresent.bg=new THREE.TorusGeometry(.26,.07,8,18));[-1,1].forEach(s=>{const l=new THREE.Mesh(BG,rm);l.position.set(s*.25,.42,0);l.rotation.set(0,Math.PI/2,s*.5);l.scale.set(1,1,.6);lid.add(l);const t=RB(lid,.14,.4,.03,rm,s*.16,.15,.2,.01);t.rotation.z=s*.4});SPH(lid,.1,rm,0,.3,0);
+  const tag=new THREE.Mesh(mkGiantPresent.tg||(mkGiantPresent.tg=new THREE.PlaneGeometry(.36,.22)),PIC('gptag',128,80,(x,W,H)=>{x.fillStyle='#fff6ea';x.fillRect(0,0,W,H);x.fillStyle='#c8202a';x.font='700 30px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('For you!',W/2,H/2)}));tag.position.set(w*.3,h*.55,w/2+.03);g.add(tag);
+  cdMerge(lid);cdMerge(g,[lid]);g.userData={lid,w,h};return g}
+// ---------- finding clear, flat spots
+function cdClear(x,z,cl){if(!walkable(x,z)||nearBld(x,z,cl*.6))return false;const h=hL(x,z);for(let k=0;k<8;k++){const a=k/8*6.283,px=x+Math.cos(a)*cl,pz=z+Math.sin(a)*cl;if(!walkable(px,pz)||hL(px,pz)!==h)return false}
+  return!OBC.some(c=>!c.cd&&Math.hypot(c.x-x,c.z-z)<c.r+cl)}
+function cdFind(R,cx,cz,r0,r1,cl,tries){for(let i=0;i<(tries||80);i++){const a=R()*6.283,r=r0+R()*(r1-r0),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(cdClear(x,z,cl))return[Math.round(x*4)/4,Math.round(z*4)/4]}return null}
+function cdCol(x,z,r){const c={x,z,r,cd:1};OBC.push(c);CDW.cols.push(c);return c}
+// ---------- build / tear down
+const GPREW=[{b:3000},{f:['xtreegrand']},{b:2000,f:['xteddy']},{f:['xtrain']},{c:['xjumper'],b:800},{f:['xvillage']},{b:5000},{f:['xsleighbed']},{f:['xhotchoc','xcookies']},{c:['pompomhat','santahat'],b:1000},{f:['xsantachair']},{b:2500,f:['xrug']}];
+function cdayBuild(){const D=cdState();if(CDW.g){islandG.remove(CDW.g);CDW.cols.forEach(c=>{const i=OBC.indexOf(c);if(i>=0)OBC.splice(i,1)});CDW.cols=[];CDW.g=null}
+  CDW.gather.forEach(([n,hx,hz])=>{n.hx=hx;n.hz=hz;n.tgt=null});CDW.gather=[];CDW.gp=[];CDW.lost={};CDW.santa=null;CDW.deer=[];
+  CDW.S=S;CDW.santaOn=santaOn();CDW.dayOn=cdayOn();if(!CDW.santaOn&&!CDW.dayOn)return;const g=new THREE.Group();CDW.g=g;islandG.add(g);const R=rng(xmasYear()*7+3);
+  if(CDW.santaOn){if(!D.slp){const ok=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<=d;t+=.4){const x=a[0]+(b[0]-a[0])*t/d,z=a[1]+(b[1]-a[1])*t/d;if(!walkable(x,z)||hL(x,z)!==hL(a[0],a[1]))return false}return true};
+      for(let i=0;i<400&&!D.slp;i++){const c=cdFind(R,XT.x,XT.z,4.5,12,2.6,1);if(c&&ok([XT.x+Math.sign(c[0]-XT.x)*2,XT.z+Math.sign(c[1]-XT.z)*2],c)){const q=cdFind(R,c[0],c[1],2.6,3.6,.9,60);if(q&&ok(c,q)){D.slp=c;D.sp=q}}}if(!D.slp){D.sp=cdFind(R,XT.x,XT.z,3.2,8,1.0,200)||[XT.x+3,XT.z+3];D.slp=[D.sp[0]+3,D.sp[1]+3]}}
+    const sp=D.sp,sl=D.slp;
+    const s=mkSanta();s.g.position.set(sp[0],gy(sp[0],sp[1]),sp[1]);s.g.rotation.y=Math.atan2(XT.x-sp[0],XT.z-sp[1])+Math.PI;g.add(s.g);CDW.santa=Object.assign(s,{x:sp[0],z:sp[1]});cdCol(sp[0],sp[1],.45);
+    const tagS=textSprite('Santa Claus','#c8202a','#fff',1.3);tagS.position.y=2.35;s.g.add(tagS);
+    const sg=new THREE.Group();sg.position.set(sl[0],gy(sl[0],sl[1]),sl[1]);const fa=Math.atan2(sp[0]-sl[0],sp[1]-sl[1])+Math.PI/2;sg.rotation.y=fa;g.add(sg);
+    if(ISLM.xsleigh){const sm=ISLM.xsleigh();cdMerge(sm);sm.scale.setScalar(1.25);sm.rotation.y=Math.PI/2;sg.add(sm)}
+    for(let i=0;i<5;i++){const rd=mkReindeer(i===4),row=Math.floor(i/2),side=i===4?0:(i%2?1:-1);rd.position.set(side*.42,0,1.5+row*.95);sg.add(rd);CDW.deer.push(rd)}
+    for(let i=0;i<2;i++){const ln=CY(sg,.01,.01,3.4,M(0xd8283a),i?.3:-.3,.7,2.6,4);ln.rotation.x=Math.PI/2}
+    const ca=Math.cos(fa),sa=Math.sin(fa);[0,1.3,2.4,3.4,-1.0].forEach(lz=>cdCol(sl[0]+lz*sa,sl[1]+lz*ca,lz<0?.9:.75));
+    // the neighbours come to meet Santa
+    const all=Object.keys(FR).filter(k=>NPC[k]&&!NPC[k].trip&&!NPC[k].wed),hr=new Date().getHours(),ks=all.filter((k,i)=>((i+hr*4)%all.length)<4);CDW.ghr=hr;ks.forEach((k,i)=>{const n=NPC[k],a=(i/ks.length)*Math.PI*1.6-Math.PI*.8+s.g.rotation.y;let p=null;
+      for(let r=2.2;r<6&&!p;r+=.6){const x=sp[0]+Math.sin(a)*r,z=sp[1]+Math.cos(a)*r;if(walkable(x,z)&&hL(x,z)===hL(sp[0],sp[1])&&!OBC.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+.3))p=[x,z]}
+      if(!p)return;CDW.gather.push([n,n.hx,n.hz]);n.x=p[0];n.z=p[1];n.hx=p[0];n.hz=p[1];n.tgt=null;n.wait=1+Math.random()*3;n.face=Math.atan2(sp[0]-p[0],sp[1]-p[1])})}
+  if(CDW.dayOn){if(!D.gpos){D.gpos=[];const C=[[XT.x,XT.z]].concat(XB);for(let i=0;i<GPREW.length;i++){const c=C[i%C.length],p=cdFind(R,c[0],c[1],i<C.length?2:5,i<C.length?7:11,1.3,200);if(p)D.gpos.push(p)}}
+    D.gpos.forEach((p,i)=>{if(D.open[i])return;const m=mkGiantPresent(i+xmasYear());m.position.set(p[0],gy(p[0],p[1]),p[1]);m.rotation.y=R()*6.28;g.add(m);CDW.gp.push({i,x:p[0],z:p[1],g:m,col:cdCol(p[0],p[1],m.userData.w*.62)})});
+    Object.entries(D.lost).forEach(([k,p])=>{if(D.adv[k]!==1)return;cdLostMesh(k,p)})}
+  CDW.gp.forEach(gp=>shadowAll(gp.g,true));if(CDW.santa)CDW.santa.g.traverse(o=>{if(o.isMesh)o.castShadow=o.geometry&&o.geometry.attributes.color?true:false});SHF=0;renderer.shadowMap.needsUpdate=true}
+function cdLostMesh(k,p){const q=new THREE.Group();q.position.set(p[0],gy(p[0],p[1]),p[1]);const c=new THREE.Color(FR[k].color).getHex();xPresent(q,0,0,.34,.3,.34,c,0xffffff,.5);const s=glowSprite(0xfff0a0,.9,.35);s.position.y=.3;q.add(s);CDW.g.add(q);CDW.lost[k]=q}
+// ---------- per-frame
+function cdayStep(dt){CDW.t+=dt;CDW.chk-=dt;if(CDW.chk<=0){CDW.chk=2;if(CDW.S!==S||santaOn()!==CDW.santaOn||cdayOn()!==CDW.dayOn||(CDW.santa&&new Date().getHours()!==CDW.ghr&&Math.hypot(P.x-CDW.santa.x,P.z-CDW.santa.z)>25&&!dlg&&!CDW.sb))cdayBuild();
+    if(cdayOn()&&booted&&S.intro){const D=cdState();if(!D.hi){D.hi=1;save();setTimeout(()=>toast('🎅 Merry Christmas, Max! Santa has landed by the big tree, and giant presents have appeared all over the island!'),1500)}}
+    else if(santaOn()&&booted&&S.intro&&!S['seve'+xmasYear()]){S['seve'+xmasYear()]=1;save();setTimeout(()=>toast("🎅 Jingle bells! Santa's sleigh has landed by the big Christmas tree. Go and say hello!"),1500)}}
+  const t=CDW.t,s=CDW.santa;if(s){const near=!inside&&Math.hypot(P.x-s.x,P.z-s.z)<6;s.aR.rotation.z=near?-2.4+Math.sin(t*6)*.35:-.25+Math.sin(t*1.3)*.05;s.body.position.y=Math.abs(Math.sin(t*1.6))*.02;s.head.rotation.z=Math.sin(t*1.1)*.06;
+    if(near&&!CDW.hoho){CDW.hoho=1;[0,.35,.7].forEach(d=>tone(150,.25,'triangle',.09,d,120))}if(!near&&Math.hypot(P.x-s.x,P.z-s.z)>14)CDW.hoho=0;
+    if(near){const ta=Math.atan2(P.x-s.x,P.z-s.z);s.g.rotation.y+=(((ta-s.g.rotation.y+3*Math.PI)%(2*Math.PI))-Math.PI)*Math.min(1,dt*2)}}
+  CDW.deer.forEach((d,i)=>{d.userData.hd.rotation.x=Math.sin(t*1.5+i)*.12;if(d.userData.nose)d.userData.nose.material.opacity=.55+Math.sin(t*4)*.3});
+  if(CDW.gather.length&&Math.random()<dt*.25){const [n]=CDW.gather[Math.floor(Math.random()*CDW.gather.length)];if(!n.talk&&s){n.face=Math.atan2(s.x-n.x,s.z-n.z);emote(n.k,['heart','laugh','love'][Math.floor(Math.random()*3)])}}
+  for(let i=CDW.anim.length-1;i>=0;i--){const a=CDW.anim[i];a.t+=dt;if(a.f(a.t,dt)){CDW.anim.splice(i,1)}}
+  Object.values(CDW.lost).forEach((q,i)=>{q.children[0]&&(q.children[0].position.y=.05+Math.abs(Math.sin(t*2+i))*.06)});sbStep(dt)}
+{const xs0=xmasStep;xmasStep=function(dt){try{cdayStep(dt)}catch(e){console.warn('cday',e)}return xs0(dt)}}
+// ---------- opening a giant present
+function cdOpen(gp){const D=cdState();if(D.open[gp.i])return;D.open[gp.i]=1;const i=OBC.indexOf(gp.col);if(i>=0)OBC.splice(i,1);const rw=GPREW[gp.i%GPREW.length],got=[];
+  if(rw.b){addBones(rw.b);got.push(rw.b.toLocaleString()+' bones')}(rw.f||[]).forEach(id=>{gainFurn(id);got.push(FURN[id]?FURN[id].name:id)});(rw.c||[]).forEach(id=>{S.wd=S.wd||{own:{}};S.wd.own=S.wd.own||{};S.wd.own[id]=1;got.push(CLOTHES[id]?CLOTHES[id].n:id)});
+  sfx.fanfare?sfx.fanfare():sfx.coin();toolAnim=.5;const g=gp.g,lid=g.userData.lid,y0=g.userData.h,p=g.position.clone();
+  [0xff3a3a,0xffd23a,0x3ad86a,0x3a8aff,0xff8ad8,0xffffff].forEach((c,k)=>setTimeout(()=>fxBits(p.clone().add(new THREE.Vector3(0,y0+.4,0)),c,18,3),k*90));
+  CDW.anim.push({t:0,f:(t)=>{lid.position.y=y0+t*3.2-t*t*2.2;lid.rotation.x=t*2.4;lid.rotation.z=t*1.3;if(t>1.1){const k=Math.max(0,1-(t-1.1)/.5);g.scale.setScalar(k);if(k<=0){g.parent&&g.parent.remove(g);return true}}return false}});
+  const left=(D.gpos||[]).filter((_,j)=>!D.open[j]).length;toast('🎁 Inside the giant present: '+got.join(', ')+'!'+(left?' ('+left+' giant presents left)':' You opened every giant present! Merry Christmas!'));save()}
+// ---------- actions near Santa, giant presents and lost presents
+function cdayAction(fp){if(inside||TRIP||!CDW.g)return null;const s=CDW.santa;if(s&&Math.hypot(P.x-s.x,P.z-s.z)<1.7)return{t:'Talk to Santa 🎅',f:santaTalk};
+  for(const gp of CDW.gp){if(!cdState().open[gp.i]&&Math.hypot(P.x-gp.x,P.z-gp.z)<gp.g.userData.w*.62+.9)return{t:'Open the giant present 🎁',f:()=>cdOpen(gp)}}
+  const D=cdState();for(const k in CDW.lost){const p=D.lost[k];if(p&&D.adv[k]===1&&Math.hypot(P.x-p[0],P.z-p[1])<1.2)return{t:'Pick up '+FR[k].name+'’s present',f:()=>{D.adv[k]=2;const q=CDW.lost[k];q&&q.parent&&q.parent.remove(q);delete CDW.lost[k];sfx.pick();toast('You found '+FR[k].name+'’s present! Take it back to '+FR[k].name+'.');save()}}}
+  return null}
+{const xa0=xmasAction;xmasAction=function(fp){return cdayAction(fp)||xa0(fp)}}
+{const xm0=xmasMarks;xmasMarks=function(mark){try{xm0(mark)}catch(e){}if(!CDW.g)return;const D=cdState();if(CDW.santa)mark(CDW.santa.x,CDW.santa.z,'★','#c8202a');CDW.gp.forEach(gp=>{if(!D.open[gp.i])mark(gp.x,gp.z,'!','#f2a500')});
+  for(const k in D.lost)if(D.adv[k]===1)mark(D.lost[k][0],D.lost[k][1],'?',FR[k].color)}}
+// ---------- Santa
+const SANTALINES=[["Ho ho ho! What a beautiful snowy island this is.","The reindeer have never seen so many palm trees with snow on them!"],["Rudolph says your Christmas tree is the brightest he saw all night.","And he saw a LOT of Christmas trees, Max. Ho ho ho!"],["I've had three mince pies, two cups of cocoa and one of Franky's biscuits.","My belt is feeling a little tight! Ho ho ho!"],["Do you know the best present of all, Max?","Friends to share Christmas with. And you have the whole island!"],["Shh... don't tell anyone, but Dasher is ticklish behind the ears.","Go on, give him a scratch!"]];
+function santaTalk(){const D=cdState();if(!D.santa){D.santa=1;
+    say('santa',["Ho ho ho! Merry Christmas, "+PNAME()+"!","I've heard ALL about you. Catching fish, helping your friends, and looking after this whole island...","You've been very, very good this year. Right at the top of my Nice List!","The reindeer needed a little rest after their long night, so we stopped by to visit you and all your neighbours.","And of course... I brought something special. Straight from my sack!"],null,()=>{
+      addBones(5000);S.wd=S.wd||{own:{}};S.wd.own=S.wd.own||{};['santahat','santacoat'].forEach(id=>S.wd.own[id]=1);gainFurn('xsantachair');gainFurn('xsleighbed');sfx.fanfare?sfx.fanfare():sfx.coin();
+      if(CDW.santa)fxBits(new THREE.Vector3(CDW.santa.x,gy(CDW.santa.x,CDW.santa.z)+1.4,CDW.santa.z),0xffd23a,30,2.5);toast("🎅 Santa gave you 5,000 bones, a Santa Hat, a Santa Coat, Santa's Chair and a Sleigh Bed!");save();
+      say('santa',["Now you can dress up just like me! Ho ho ho!","Off you go and have a wonderful Christmas, Max."],null,()=>santaMenu())});return}
+  santaMenu(SANTALINES[Math.floor(Math.random()*SANTALINES.length)])}
+function santaMenu(lines){say('santa',lines||["Is there anything else, Max? Ho ho ho!"],[
+  {t:'Have my friends met you?',f:()=>say('santa',["They certainly have! Bonnie gave me a hug, Franky shared his biscuits, and Betty checked my sleigh for safety.","Xam asked if Rudolph could go surfing. I said maybe next summer! Ho ho ho!","Your neighbours are taking turns to visit me all day long. Come back later and you'll see different friends here!"],null,()=>santaMenu())},
+  {t:'How do the reindeer fly?',f:()=>say('santa',["Magic oats, a sprinkle of stardust, and LOTS of belief!","Rudolph's nose lights the way. Even through a snowstorm like this one."],null,()=>santaMenu())},
+  {t:'What do you want for Christmas?',f:()=>say('santa',["Ho ho ho! Nobody ever asks me that!","A warm cup of cocoa, a nice snowy walk... and maybe a sleep until next December."],null,()=>santaMenu())},
+  {t:'Merry Christmas, Santa!',f:()=>{say('santa',["Merry Christmas, Max! Be good, and look after each other.","Ho ho ho!"]);[0,.3,.6].forEach(d=>tone(150,.22,'triangle',.08,d,120))}}])}
+// ---------- snowball fights with any friend
+function sbStart(k){const n=NPC[k];if(!n)return;const D=cdState();busy();n.talk=true;CDW.sb={k,n,i:0,t:.2,first:!D.sb[k]};toast('❄️ Snowball fight with '+FR[k].name+'!')}
+function sbThrow(fx,fz,tx,tz,hitFn){const g=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(0xffffff,{roughness:.8}));scene.add(g);const y0=gy(fx,fz)+.6,y1=gy(tx,tz)+.45;sfx.swish&&sfx.swish();
+  CDW.balls.push({g,t:0,T:.6,fx,fz,tx,tz,y0,y1,hit:hitFn})}
+function sbStep(dt){for(let i=CDW.balls.length-1;i>=0;i--){const b=CDW.balls[i];b.t+=dt;const u=Math.min(1,b.t/b.T);b.g.position.set(b.fx+(b.tx-b.fx)*u,b.y0+(b.y1-b.y0)*u+Math.sin(u*Math.PI)*.9,b.fz+(b.tz-b.fz)*u);
+    if(u>=1){scene.remove(b.g);fxBits(b.g.position.clone(),0xffffff,16,1.6);tone(220,.08,'triangle',.06,0,120);b.hit&&b.hit();CDW.balls.splice(i,1)}}
+  const f=CDW.sb;if(!f)return;const n=f.n;n.talk=true;P.face=Math.atan2(n.x-P.x,n.z-P.z);f.t-=dt;if(f.t>0)return;
+  if(f.i<7){const maxTurn=f.i%2===0;if(maxTurn){toolAnim=.4;sbThrow(P.x,P.z,n.x,n.z,()=>emote(f.k,'laugh'))}else sbThrow(n.x,n.z,P.x,P.z,()=>{if(typeof smileT!=='undefined')smileT=.8});f.i++;f.t=.85;return}
+  CDW.sb=null;const D=cdState(),k=f.k;D.sb[k]=1;if(f.first){addBones(300);addBond(k,25)}save();emote(k,'love');
+  const L={bonnie:"Ha! You got snow right in my bow, Max! Rematch later!",franky:"Oof! I'm a big target, that's not fair! Hehe, again sometime!",alphonso:"A most splendid battle, old chap. I declare it a draw!",bella:"Darling! My fur! ...Okay, that was really fun.",krug:"Grr... good throw. Very good throw. Again!",xam:"Snowball fight champion of the WORLD! ...Wait, who won? I think we both did!",lottie:"I was aiming for you but I hit a seagull! Sorry, seagull!",rio:"Choo choo! Snowball express! Haha, you're all white, Max!",betty:"Excellent aim, deputy! I'll add snowball training to the patrol schedule.",flower:"Blossom! Did you see that? Max got me right on the ponytail!",blossom:"Flower would have dodged that. I did not dodge that. Haha!"};
+  say(k,[L[k]||"That was the best snowball fight ever!"],null,()=>menuFor(k,['Anything else? Merry Christmas!']))}
+// ---------- Christmas Day adventures: find each friend's lost present
+const CDADV={bonnie:["Max! Santa's sleigh flew so low last night that one of my presents fell off and rolled away!","It's got my name on it in sparkly letters. Could you find it for me?","Thank you, Max! Oh, it's a pink scarf with little hearts on it. I LOVE it!"],
+ franky:["I was carrying my present home and slipped on the ice. Whoosh! It slid right away from me.","Could you find it? I'd look myself but I keep slipping over.","You found it! It's... a new baking apron! Biscuits for everyone, all year!"],
+ alphonso:["Most unfortunate news, Max. A gust of wind carried off the present Santa left me.","I would be terribly grateful if you could locate it.","Splendid! A fine silk bow tie. I shall wear it to Christmas dinner. Thank you, dear boy."],
+ bella:["Darling, a seagull thought my present was a fluffy nest and flew away with it!","Could you be a dear and find it? It's got the prettiest ribbon.","A sparkly new hair clip! Oh Max, you're wonderful. Mwah!"],
+ krug:["Grr. Somebody buried my present in the snow as a joke.","...It was probably Xam. Can you find it?","Hmph. A new chew toy. A really, really good chew toy. ...Thanks, Max."],
+ xam:["Big bro! I hid my present so I could open it LAST, to make Christmas last longer...","...and now I can't remember where I hid it! Help!","YOU FOUND IT! It's a new surfboard wax that smells like candy canes! Best. Day. Ever!"],
+ lottie:["I built a snowman this morning and I think I built it right on top of my present!","Or maybe somewhere else. I build a lot of snowmen. Could you look?","My present! It's a little lighthouse snow globe. Shake it, Max, look at it sparkle!"],
+ rio:["Choo choo! I took my present on a train ride round the island to show it the sights...","Then I put it down to chase a snowflake and now it's gone! Can you find it?","All aboard! It's a shiny new whistle! Toot toot! Thank you, Max!"],
+ betty:["Security alert, Max! My Christmas present has gone missing from the lookout!","I need my best deputy on the case. Track it down for me?","Case closed! A new torch for night patrols. Excellent work, deputy."],
+ flower:["Blossom and I wrapped each other's presents, but mine blew away in the snowstorm!","Could you find it, Max? It's wrapped in pink paper.","A tiny watering can covered in daisies! Blossom, look! Thank you so much, Max!"],
+ blossom:["Flower's present blew away, and then mine did too! It must be the windy weather.","Will you look for it, Max? I'll keep Flower company.","A magnifying glass for looking at bugs! It's perfect. Thank you, Max!"]};
+function cdAdvStart(k){const D=cdState(),L=CDADV[k]||["Oh no, my present blew away in the snow! Could you find it for me?","Thank you so much, Max!"];
+  say(k,L.slice(0,-1),[{t:"I'll find it!",f:()=>{const n=NPC[k],R=rng(Date.now()%100000);const p=cdFind(R,n?n.x:XT.x,n?n.z:XT.z,9,26,.6,300)||cdFind(R,XT.x,XT.z,5,20,.6,300);if(!p){say(k,["Oh wait... I think it's under the tree after all! Never mind!"]);return}
+      D.lost[k]=p;D.adv[k]=1;if(CDW.g)cdLostMesh(k,p);save();say(k,["Thank you! Look for a glowing present. It'll be marked on your map with a "+FR[k].name+"-coloured question mark."])}},{t:'Maybe later',f:()=>unbusy()}])}
+function cdAdvFinish(k){const D=cdState(),L=CDADV[k]||["Thank you so much, Max!"];D.adv[k]=3;addBones(800);addBond(k,40);const pool=['xpyramid','xlantern','xcookies','xteddy','xhotchoc'],gift=pool[Math.floor(Math.random()*pool.length)];gainFurn(gift);sfx.fanfare?sfx.fanfare():sfx.coin();emote(k,'love');save();
+  say(k,[L[L.length-1],"Here, I want you to have this. Merry Christmas, Max!"],null,()=>{toast('🎄 '+FR[k].name+' gave you 800 bones and a '+(FURN[gift]?FURN[gift].name:gift)+'!');menuFor(k,['Anything else? Merry Christmas!'])})}
+// ---------- Merry Christmas chats
+const CDCHAT={bonnie:["Merry Christmas, Max! Did you see Santa? He's even jollier in real life!","I gave Santa a hug and his beard tickled my nose. Hee hee!"],franky:["Merry Christmas! I baked Santa a batch of biscuits. He ate eleven!","Snow on Christmas Day! I've never been so happy to be cold."],
+ alphonso:["A very merry Christmas to you, Max. What a marvellous occasion.","I must say, Santa's sleigh is beautifully built. I asked to see the engine. There isn't one!"],bella:["Merry Christmas, darling! Isn't the island just magical in the snow?","Santa complimented my bow. I may never take it off."],
+ krug:["Grr... Merry Christmas. Santa scratched my ears. ...It was nice.","Don't tell anyone I was excited about Santa."],xam:["MERRY CHRISTMAS, BIG BRO! It snowed! Santa came! Best day ever!","I asked Santa if Rudolph could come surfing. He said maybe!"],
+ lottie:["Merry Christmas, Max! I wrapped my lighthouse in tinsel. Can you see it sparkle?","Santa said my lighthouse helped guide his sleigh through the snow!"],rio:["Merry Christmas! Choo choo! I gave Santa a ride on my imaginary train.","The reindeer are SO fluffy. I want to give them all a cuddle."],
+ betty:["Merry Christmas, Max. I've checked Santa's sleigh. It's fully safe for flying.","Even security dogs get a day off at Christmas. Mostly."],flower:["Merry Christmas, Max! I made Santa a flower crown out of holly.","Blossom and I sang carols to the reindeer. Rudolph's nose glowed brighter!"],
+ blossom:["Merry Christmas! I found a ladybird hiding in the snow and gave it a warm leaf.","Santa knows SO much about bugs. Did you know there are snow fleas?"]};
+// ---------- Max gives Xam his Christmas present
+function xamGift(){const D=cdState();emote('xam','love');
+  say('xam',["Wait... is that present for ME?","From you, Max? You got me a Christmas present?!","Okay, okay, I'm opening it! Careful... careful... RIP!","...","It's a tiny red knitted scarf! And it's exactly Barbour's size!","Barbour's going to be so warm and smart. He's going to be the best-dressed toy on the whole island!","Wait, there's something else at the bottom of the box...","It's a photo. Of you, me and Mum on the beach. The very first time we went to the sea.","I'm barking at a wave and you're standing right beside me, being brave. And Mum is laughing."],
+   [{t:'Merry Christmas, little brother',f:()=>xamGift2("Merry Christmas, big brother. This is the best present anyone has ever given me.")},
+    {t:'Barbour needed a scarf for the snow',f:()=>xamGift2("He really did! His floppy ear was getting cold. Max, you think of everything.")},
+    {t:'So you always remember the three of us',f:()=>xamGift2("I'll never forget, Max. Not ever. I'm going to put this right next to my pillow, beside Barbour.")}]);D.xam=1;save()}
+function xamGift2(line){emote('xam','heart');say('xam',[line,"I'm wrapping Barbour up in his scarf right now. Look! He's smiling. I know he is.","Okay, now it's MY turn! Close your eyes, Max. No peeking!","...","Ta-da! I made you a picture frame out of seashells from the beach.","And inside is a drawing of you, me and Mum. I did it with my paws, so it's a bit wobbly.","Hang it in your home so it's the first thing you see every morning. Then you'll always remember your little brother too."],[
+  {t:'I love it, Xam',f:()=>xamGift3(["You really love it? My tail is going so fast I might take off like one of Santa's reindeer!"])},
+  {t:'*Give Xam a big cuddle*',f:()=>xamGift3(["*cuddles back as tight as he can*","...Mum would be so happy right now, Max. Us two, together, on Christmas Day."])}])}
+function xamGift3(lines){gainFurn('xamphoto');sfx.fanfare?sfx.fanfare():sfx.coin();emote('xam','love');toast("🎁 Xam gave you Xam's Seashell Photo Frame! Find it in your furniture to hang on a wall.");save();
+  say('xam',lines.concat(["Merry Christmas, big bro. I love you to the moon. Just like Mum said."]),null,()=>menuFor('xam',['Best Christmas ever!']))}
+// ---------- the menu options for each friend on the big days
+function cdayOpts(k){const o=[];if(!xmasOn())return o;const D=cdState(),day=cdayOn(),eve=santaOn();if(!day&&!eve)return o;
+  if(k==='xam'&&day&&!D.xam)o.push({t:'Give Xam his Christmas present 🎁',f:xamGift});
+  if(day){if(D.adv[k]===2)o.push({t:'Here’s your present! 🎁',f:()=>cdAdvFinish(k)});else if(!D.adv[k])o.push({t:'Christmas Day adventure 🎄',f:()=>cdAdvStart(k)})}
+  o.push({t:'Snowball fight! ❄️',f:()=>sbStart(k)});
+  o.push({t:'Merry Christmas! 🎄',f:()=>{const pool=(CDCHAT[k]||["Merry Christmas, Max!"]).concat(k==='xam'&&D.xam?["Barbour hasn't taken his scarf off all day. He says thank you again, Max!","I've looked at our photo about a hundred times today. I'm going to look at it a hundred more."]:[]);
+    say(k,[pool[Math.floor(Math.random()*pool.length)]],null,()=>{emote(k,'heart');if(!D.merry[k]){D.merry[k]=1;addBond(k,15);save()}menuFor(k,['Anything else? Merry Christmas!'])})}});return o}
+// ---------- Xam's seashell photo frame (wall piece)
+FURN.xamphoto={id:'xamphoto',name:"Xam's Seashell Photo Frame",price:0,w:1,d:1,rug:false,soft:true,gift:false,wall:true,c:0xf6e8d0};WALLB.xamphoto=['mid'];
+KBUILD.xamphoto=(g,c)=>{RB(g,.62,.5,.04,M(0xf6e8d0,{roughness:.6}),0,1.5,-.43,.02);
+  const ph=new THREE.Mesh(new THREE.PlaneGeometry(.5,.38),PIC('xamphoto',256,196,(x,W,H)=>{const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#8ad0f6');gr.addColorStop(.55,'#d8f0ff');x.fillStyle=gr;x.fillRect(0,0,W,H);x.fillStyle='#3a8ac8';x.fillRect(0,H*.55,W,H*.15);x.fillStyle='#ffffff';for(let i=0;i<6;i++){x.beginPath();x.arc(i*48+10,H*.56,10,Math.PI,0);x.fill()}
+    x.fillStyle='#f2d8a0';x.fillRect(0,H*.68,W,H*.32);x.fillStyle='#ffe85a';x.beginPath();x.arc(W*.85,H*.16,16,0,7);x.fill();
+    const dog=(cx,cy,s,body,head)=>{x.fillStyle=body;x.beginPath();x.ellipse(cx,cy,26*s,16*s,0,0,7);x.fill();x.fillStyle=head;x.beginPath();x.arc(cx+20*s,cy-16*s,13*s,0,7);x.fill();x.fillStyle='#1a1a1a';x.beginPath();x.arc(cx+25*s,cy-18*s,2.2*s,0,7);x.fill();x.fillStyle=body;[[-14,1],[12,1]].forEach(([dx])=>{x.fillRect(cx+dx*s,cy+8*s,6*s,14*s)});x.beginPath();x.ellipse(cx+14*s,cy-28*s,5*s,8*s,-.4,0,7);x.fill()};
+    dog(W*.3,H*.8,1,'#3a3a44','#c8945a');dog(W*.58,H*.84,.75,'#f6f0e6','#e8d8c0');x.fillStyle='#e8a0b0';x.beginPath();x.ellipse(W*.78,H*.62,16,40,0,0,7);x.fill();x.fillStyle='#f6d0b0';x.beginPath();x.arc(W*.78,H*.36,14,0,7);x.fill();x.fillStyle='#6a4a30';x.beginPath();x.arc(W*.78,H*.32,15,Math.PI,0);x.fill();
+    x.fillStyle='#e8405a';const hx=W*.5,hy=H*.25;x.beginPath();x.moveTo(hx,hy+10);x.bezierCurveTo(hx-16,hy-2,hx-8,hy-14,hx,hy-5);x.bezierCurveTo(hx+8,hy-14,hx+16,hy-2,hx,hy+10);x.fill();
+    x.fillStyle='#2a3a5a';x.font='700 18px Fredoka, sans-serif';x.textAlign='center';x.fillText('Max, Xam & Mum',W/2,H-8)}));ph.position.set(0,1.5,-.405);g.add(ph);
+  const sh=[0xfff0e0,0xffd8c8,0xf6e0b0,0xffffff,0xf0c8d8];for(let i=0;i<14;i++){const t=i/14*Math.PI*2,x=Math.cos(t)*.3,y=Math.sin(t)*.24;SPH(g,.035,M(sh[i%5],{roughness:.4}),x,1.5+y,-.39,1,.8,.5)}};
 
 // ================= MAIN ISLAND EXPANSION: new land, plots, nature and a lighthouse =================
 // new land is added to the island shape (see ISL); this fills it with trees, flowers, grass, rocks and palms
