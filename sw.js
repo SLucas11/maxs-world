@@ -6,5 +6,5 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
   if(u.pathname.endsWith('/version.json')){e.respondWith(fetch(r,{cache:'no-store'}).catch(()=>new Response('{}',{headers:{'Content-Type':'application/json'}})));return}
-  if(r.mode==='navigate'){e.respondWith(caches.open(C).then(c=>c.match('index.html')).then(m=>m||fetch(r)));return}
+  if(r.mode==='navigate'&&!/\/[^\/]+\.html$/.test(u.pathname.replace(/\/index\.html$/,'/'))){e.respondWith(caches.open(C).then(c=>c.match('index.html')).then(m=>m||fetch(r)));return}
   e.respondWith(caches.open(C).then(c=>c.match(r,{ignoreSearch:true}).then(m=>m||fetch(r))))});
