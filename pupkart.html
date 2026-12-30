@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pupkart Island</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap">
+<style>@font-face{font-family:'Fredoka';src:url(lib/fredoka.ttf) format('truetype');font-weight:300 700;font-display:swap}</style>
 <style>
 :root{--ink:#18233a;--cream:#fff8ec;--pink:#ff5a9a;--cyan:#2ee6ff;--gold:#ffc83a;--panel:rgba(16,26,48,.78)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -10,6 +10,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7ec8f2;font-family:Fr
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;padding:16px;z-index:20;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.08),rgba(10,20,45,.55))}
 .scr.on{display:flex}
+.scr{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.scr>.card{margin:auto 0;flex:none}
 .card{background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.18);border-radius:22px;padding:18px 20px;max-width:880px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 h1{margin:0;font-size:clamp(30px,6vw,62px);line-height:1;letter-spacing:.5px;text-shadow:0 4px 0 #c2185b,0 8px 24px rgba(0,0,0,.4)}
 h1 span{color:var(--gold);text-shadow:0 4px 0 #b06a00,0 8px 24px rgba(0,0,0,.4)}
@@ -73,7 +74,8 @@ table.res td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.12)}
 table.res tr.me td{color:var(--gold);font-weight:700}
 .keys{font-size:13px;opacity:.75;margin-top:10px;line-height:1.5}
 @media (max-height:500px){#stick{width:124px;height:124px}#knob{left:33px;top:33px;width:54px;height:54px}#tG{width:84px;height:84px;bottom:max(100px,calc(env(safe-area-inset-bottom) + 92px))}#tL{width:70px;height:70px}#tL.ready{font-size:26px}#speed{top:96px}#speed b{font-size:22px}#pos{font-size:46px}#lap{top:58px;font-size:16px}#itembox{width:68px;height:68px;font-size:36px}#itemname{top:82px;width:68px}#mini{width:100px;height:100px;left:max(92px,calc(env(safe-area-inset-left) + 86px))}#big{font-size:80px}#preview{height:150px}.card{padding:12px 14px}h1{font-size:34px}}
-</style></head><body>
+
+@media (max-height:500px){#resBones{margin:2px 0 4px}table.res{font-size:14px;margin:2px 0 6px}table.res td{padding:3px 8px}#resHead{margin:2px 0}#preview{height:120px}.scr{padding:8px 16px}}</style></head><body>
 <canvas id="gl"></canvas>
 <div id="hud"><div id="speedlines"></div><div id="vign"></div>
  <div id="itembox"><span id="itemicon"></span><span class="n" id="itemn"></span></div><div id="itemname"></div>
@@ -138,7 +140,8 @@ table.res tr.me td{color:var(--gold);font-weight:700}
  <div class="row"><button class="btn" id="bAgain">Race again</button><button class="btn alt" id="bSetup">Change setup</button></div>
 </div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
 // ===== Max's World character models, taken from the game itself so every pup looks exactly the same =====
 const GD=(function(){
@@ -1321,7 +1324,7 @@ let t2c=0;
 // =====================================================================================
 const race={on:false,karts:[],hazards:[],player:null,t:0,phase:'menu',count:0,paused:false};
 const setup={track:0,char:'max',custom:{n:'My Pup',breed:1,coat:null},kart:0,rivals:'friends',diff:1};
-function lookFor(){if(setup.char==='max')return MAXDEF;const c=setup.custom,B=GD.BREEDS[c.breed];const L=Object.assign({},B.L,c.coat!=null?{coat:c.coat}:{});return{n:c.n,key:'custom:'+c.breed+':'+c.coat,col:c.coat!=null?c.coat:B.L.coat,mk:()=>{const g=new THREE.Group();GD.buildDog(L,g);return g}}}
+function lookFor(){if(setup.char==='mw')return MWDEF;if(setup.char==='max')return MAXDEF;const c=setup.custom,B=GD.BREEDS[c.breed];const L=Object.assign({},B.L,c.coat!=null?{coat:c.coat}:{});return{n:c.n,key:'custom:'+c.breed+':'+c.coat,col:c.coat!=null?c.coat:B.L.coat,mk:()=>{const g=new THREE.Group();GD.buildDog(L,g);return g}}}
 function clearRace(){engineStop();race.karts.forEach(k=>{scene.remove(k.visual);scene.remove(k.shadowBlob);disposeTree(k.visual);k.shadowBlob.material.dispose()});race.hazards.forEach(h=>scene.remove(h.m));race.karts=[];race.hazards=[];BOXES.forEach(b=>{b.off=0;b.m.visible=true})}
 function startRace(){clearRace();markRun(true);if(SAFE||!Q.shadows)sun.castShadow=false;const me=lookFor(),K=KARTS[setup.kart];const pk=new Kart(me,K,me.n,true);race.player=pk;
  if(TRK!==TRACKS[setup.track])buildWorld(TRACKS[setup.track]);let pool=setup.rivals==='friends'?FRIENDS.slice().sort(()=>Math.random()-.5).slice(0,7):crewList();
@@ -1382,7 +1385,7 @@ function collideKarts(){const ks=race.karts;for(let i=0;i<ks.length;i++)for(let 
 function boxStep(dt,t){for(const b of BOXES){if(b.off>0){b.off-=dt;if(b.off<=0){b.m.visible=true;b.m.scale.setScalar(.01)}continue}b.m.scale.lerp(V3(1,1,1),1-Math.exp(-6*dt));b.m.rotation.y=t*1.2+b.l;b.m.rotation.x=t*.7;b.m.position.y=b.y+Math.sin(t*2+b.l)*.18;
   for(const k of race.karts){if(Math.abs(k.pos.x-b.m.position.x)<1.6&&Math.abs(k.pos.z-b.m.position.z)<1.6&&Math.abs(k.pos.y-b.m.position.y)<2.4){b.m.visible=false;b.off=2.5;burst(b.m.position,0xffffff,12);giveBox(k);break}}}}
 function physStep(dt){const t=race.t;for(const k of race.karts){k.ppos.copy(k.pos);k.pyaw=k.yaw}
- if(race.phase==='count'){race.count-=dt;const c=Math.ceil(race.count-.6);if(c!==race.lastC){race.lastC=c;if(c>0&&c<=3){flash(String(c));SFX.count()}else if(c<=0){flash('GO!');SFX.go();race.phase='race';AU.musicOn=true}}
+ if(race.phase==='count'){race.count-=dt;const c=Math.ceil(race.count-.6);if(c!==race.lastC){race.lastC=c;if(c>0&&c<=3){flash(String(c));SFX.count()}else if(c<=0){flash('GO!');SFX.go();race.phase='race';if(MW&&MW.pend){MW.pend=false;mwSave()}AU.musicOn=true}}
   // hold "rocket start": boost if accelerating right as GO hits
   for(const k of race.karts){k.update(dt,{steer:0,accel:0,brake:false});k.vel.x=k.vel.z=0}const pi=playerInput();race.player.revIn=!!pi.accel;if(race.count<1.15&&race.count>.6&&pi.accel)race.player.rs=(race.player.rs||0)+dt;
   if(race.phase==='race'){const p=race.player;if(p.rs>.15&&p.rs<.5){p.boostT=1.1;p.boostP=1.02;SFX.boost();flash('ROCKET START!')}race.karts.forEach(k=>{if(!k.isPlayer&&Math.random()<k.ai.skill*.6){k.boostT=.8;k.boostP=1}})}
@@ -1395,7 +1398,7 @@ function physStep(dt){const t=race.t;for(const k of race.karts){k.ppos.copy(k.po
 function aiAutoSteer(k){const tp=trackPoint(k.s+14,0);return clamp(-wrapA(Math.atan2(tp.x-k.pos.x,tp.z-k.pos.z)-k.yaw)*2.4,-1,1)}
 function showResults(){markRun(false);const rk=ranking();const me=rk.indexOf(race.player)+1;$('resHead').textContent=me===1?'You won the Golden Bone! 🏆':'You finished '+ORD(me)+'!';
  $('resTable').innerHTML=rk.map((k,i)=>`<tr class="${k.isPlayer?'me':''}"><td>${ORD(i+1)}</td><td>${k.isPlayer?k.name+' (you)':k.name}</td><td>${k.K.n}</td><td>${k.finished?fmtT(k.finishT):'—'}</td></tr>`).join('');
- $('resBones').textContent='In Max\u2019s World this race would earn you '+[2000,1200,800,500,300,200,100,100][me-1]+' bones.';showScreen('sResult');AU.musicOn=false}
+ if(MW)mwResult(me);else $('resBones').textContent='In Max\u2019s World this race would earn you '+[2000,1200,800,500,300,200,100,100][me-1]+' bones.';showScreen('sResult');AU.musicOn=false}
 function togglePause(){if(!race.on||race.phase==='menu')return;race.paused=!race.paused;audioSuspend(race.paused);showScreen(race.paused?'sPause':null)}
 // ---------- menus
 function showScreen(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id){$('hud').classList.toggle('on',id==='sPause');$('touch').classList.remove('on');$('topbtns').classList.toggle('on',id==='sPause')}else if(race.on&&isTouch)$('touch').classList.add('on');previewOn=id==='sKart';if(previewOn)buildPreview();else if(pvS)releasePreview()}
@@ -1415,9 +1418,33 @@ optRow($('kartRow'),KARTS.map(k=>({h:k.n+'<small>'+k.d+'</small>'})),()=>setup.k
 $('bKartNext').onclick=()=>showScreen('sRivals');
 optRow($('rivRow'),[{h:'🏝️ Island friends<small>Bonnie, Franky, Alphonso, Xam, Betty…</small>'},{h:'🚢 Cruise passengers<small>Visitor dogs off the cruise ship</small>'}],()=>setup.rivals==='friends'?0:1,i=>setup.rivals=i?'crew':'friends');
 optRow($('diffRow'),[{h:'Puppy<small>Relaxed</small>'},{h:'Good boy<small>Normal</small>'},{h:'Top dog<small>Fierce</small>'}],()=>setup.diff,i=>setup.diff=i);
-$('bGo').onclick=()=>{auInit();startRace()};$('bResume').onclick=()=>togglePause();$('bRestart').onclick=()=>{race.paused=false;startRace()};$('bQuit').onclick=()=>{markRun(false);race.paused=false;race.on=false;clearRace();$('hud').classList.remove('on');$('topbtns').classList.remove('on');showScreen('sTitle')};
-$('bAgain').onclick=()=>startRace();$('bSetup').onclick=()=>{race.on=false;clearRace();$('hud').classList.remove('on');$('topbtns').classList.remove('on');showScreen('sChar')};
+$('bGo').onclick=()=>{auInit();if(MW&&!mwPay())return;startRace()};$('bResume').onclick=()=>togglePause();$('bRestart').onclick=()=>{race.paused=false;startRace()};$('bQuit').onclick=()=>{if(MW){markRun(false);mwBack();return}markRun(false);race.paused=false;race.on=false;clearRace();$('hud').classList.remove('on');$('topbtns').classList.remove('on');showScreen('sTitle')};
+$('bAgain').onclick=()=>{if(MW&&!mwPay())return;startRace()};$('bSetup').onclick=()=>{race.on=false;clearRace();$('hud').classList.remove('on');$('topbtns').classList.remove('on');showScreen(MW?'sKart':'sChar')};
 $('bPause').onclick=()=>togglePause();$('bMute').onclick=()=>{AU.muted=!AU.muted;if(AU.master)AU.master.gain.value=AU.muted?0:.6;$('bMute').textContent=AU.muted?'🔇':'🔊'};
+// ===== Max's World mode: opened from Pawsport Travel with an entry already paid in the game =====
+// The ticket lives in localStorage ('mw.kart'). bal = bones after the first entry, delta = winnings minus extra entries,
+// pend = an entry is paid but its race hasn't started (refunded if the player goes back before GO).
+const MW=(()=>{if(!/[?&]mw=1/.test(location.search))return null;try{const t=JSON.parse(localStorage.getItem('mw.kart')||'null');return t&&t.id&&t.track?t:null}catch(e){return null}})();
+const ENTRY=5000,PRIZE=[10000,5000,2500];
+const fmtB=n=>Math.round(n).toLocaleString('en-GB');
+function mwSave(){try{localStorage.setItem('mw.kart',JSON.stringify(MW))}catch(e){}}
+function mwBal(){return (MW.bal||0)+(MW.delta||0)}
+function mwPay(){if(MW.pend)return true;if(mwBal()<ENTRY){$('bGo').textContent='Not enough bones';$('resBones').textContent='You need '+fmtB(ENTRY)+' bones to enter. You have '+fmtB(mwBal())+'.';return false}MW.delta-=ENTRY;MW.pend=true;MW.n=(MW.n||1)+1;mwSave();return true}
+let mwLeaving=false;
+function mwBack(){if(mwLeaving)return;mwLeaving=true;try{engineStop();audioSuspend(true)}catch(e){}MW.back=1;mwSave();document.body.style.transition='opacity .35s';document.body.style.opacity='0';setTimeout(()=>location.replace('index.html?kart=1'),380)}
+function mwResult(me){const pl=race.player;if(!pl||pl.mwPaid)return;pl.mwPaid=true;const pr=PRIZE[me-1]||0;MW.delta+=pr;(MW.res=MW.res||[]).push({p:me,b:pr});mwSave();
+ $('resBones').innerHTML=(pr?'<b style="color:var(--gold);font-size:22px">+'+fmtB(pr)+' bones!</b><br>':'No prize this time. The top three win bones.<br>')+'You have '+fmtB(mwBal())+' bones.';
+ const a=$('bAgain');a.textContent='Race again ('+fmtB(ENTRY)+' bones)';a.disabled=mwBal()<ENTRY;a.style.opacity=a.disabled?.45:1;$('bSetup').textContent='Change kart';$('bHome').style.display=''}
+const MWDEF=MW?(()=>{const n=String(MW.name||'Max').slice(0,14);if(!MW.look)return Object.assign({},MAXDEF,{n});const L=Object.assign({},GD.MAXLOOK,MW.look);return{n,key:'mw:'+JSON.stringify(MW.look),col:L.collar||L.coat||0xd9a45c,mk:()=>{const g=new THREE.Group();GD.buildDog(L,g);return g}}})():null;
+if(MW){const ti=Math.max(0,TRACKS.findIndex(t=>t.id===MW.track)),T=TRACKS[ti];setup.track=ti;setup.char='mw';document.title='Pupkart Island · Max\u2019s World';
+ const tc=$('sTitle').querySelector('.tag');tc.textContent='PAWS-PORT KART ISLANDS · ENTRY PAID';
+ $('sTitle').querySelector('h1').innerHTML=T.icon+' '+T.n.replace(/ (\S+)$/,' <span>$1</span>');
+ $('sTitle').querySelector('.sub').innerHTML=T.d+'.<br><b>1st</b> wins '+fmtB(PRIZE[0])+' bones · <b>2nd</b> '+fmtB(PRIZE[1])+' · <b>3rd</b> '+fmtB(PRIZE[2])+'<br><span style="opacity:.8">'+MWDEF.n+' has '+fmtB(mwBal())+' bones</span>';
+ const row=$('bPlay').parentNode,h=document.createElement('button');h.className='btn alt';h.textContent='Back to Max\u2019s World';h.onclick=mwBack;row.appendChild(h);
+ $('sKart').querySelector('[data-go]').dataset.go='sTitle';$('bRestart').style.display='none';$('bQuit').textContent='Leave race';
+ const rr=$('bAgain').parentNode,hb=document.createElement('button');hb.className='btn alt';hb.id='bHome';hb.textContent='Back to Max\u2019s World';hb.onclick=mwBack;rr.appendChild(hb);
+ $('resTable').before($('resBones'));
+ $('bPlay').onclick=()=>{auInit();showScreen('sKart')}}
 // kart showroom (turntable preview)
 let previewOn=false,pvS=null,pvC=null,pvG=null,pvRT=null,pvBuf=null,pvImg=null,pvLast=0,pvDirty=true;
 function buildPreview(){if(!pvS){pvS=new THREE.Scene();pvS.background=new THREE.Color(0xbfe4ff);pvC=new THREE.PerspectiveCamera(34,2,.1,100);
@@ -1441,7 +1468,7 @@ function step(dt,t){SEAU.t.value=t;padTex.offset.y=-(t*1.6%1);WFT.offset.y=t*.9%
  else if(!race.on){attract+=dt*.035;const s=attract*TL%TL,a=trackPoint(s,0),b=trackPoint(s+30,0);camera.position.set(a.x+Math.sin(attract*3)*18,a.y+16,a.z+Math.cos(attract*3)*18);camera.up.set(0,1,0);camera.lookAt(b.x,b.y+2,b.z);sun.position.copy(a).addScaledVector(SUNDIR,120);sun.target.position.copy(a);if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix()};boxStep(dt,t);partStep(dt);try{engineAudio(null,dt)}catch(e){}}
  renderer.render(scene,camera);previewStep(t)}
 if(SAFE){$('safeNote').style.display='block';try{const w=localStorage.getItem('pk_where');if(w&&localStorage.getItem('pk_unclean'))$('safeNote').insertAdjacentHTML('beforeend','<br><small>It stopped while: '+w.replace(/</g,'')+'</small>')}catch(e){}$('bFull').onclick=e=>{e.preventDefault();try{localStorage.removeItem('pk_safe');localStorage.removeItem('pk_unclean')}catch(_){}location.reload()}}
-buildWorld(TRACKS[0]);
+buildWorld(TRACKS[setup.track]);
 requestAnimationFrame(frame);
 // test hooks
 window.PK={race,setup,startRace,renderNow:()=>renderer.render(scene,camera),sim:sec=>{const n=Math.round(sec/DT);for(let i=0;i<n;i++){physStep(DT);if(i%12===0){race.karts.forEach(k=>k.visualStep(DT*12,i*DT));partStep(DT*12)}}camStep(race.player,1/60,true)},step:(n=60,dt=1/60)=>{for(let i=0;i<n;i++)step(dt,performance.now()/1000+i*dt)},queryTrack,TL,itemWeights,rollItem,KARTS,camera};

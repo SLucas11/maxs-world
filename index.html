@@ -358,7 +358,7 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
-window.APPV='98';
+window.APPV='99';
 // save backup and restore (moves your island between the downloaded file, the app, or a new phone)
 window.SAVEIO={dump(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('maxsworld.')===0)o[k]=localStorage.getItem(k)}return{app:'maxsworld',v:1,ver:window.APPV,at:new Date().toISOString(),data:o}},
  async backup(){try{if(window.save)save()}catch(e){}const d=this.dump();if(!Object.keys(d.data).some(k=>k.indexOf('maxsworld.slot')===0||k==='maxsworld.v1')){alert('There is no saved game to back up yet.');return}
@@ -5655,7 +5655,7 @@ function tripPickups(k){const g=tripG[k];if(!g)return;if(g.userData.pg)g.remove(
     const sp=glowSprite(0xffffff,.5,.35);sp.position.y=.25;m.add(sp)})}
 // ---- the travel agent
 function openTravel(){sfx.door&&sfx.door();openSheet('Pawsport Travel',[{id:'isl',label:'Islands',render(b){const p=el('p');p.textContent='Sail to a holiday island on the Island Hopper. Tickets are '+TICKET+' bones return, and you can bring a friend! Buy an island to build a holiday home and decorate it.';b.appendChild(p);
-  const g=el('div','grid');Object.entries(TRIPS).forEach(([k,T])=>{const t=TS(k);g.appendChild(card({img:tripCard(k).image.toDataURL()},T.name,(t.own?'Your island'+(t.cabin?' · '+T.cabin+' built':''):'Island for sale: '+T.price.toLocaleString()+' bones')+' · visited '+(t.visits||0)+'x',()=>{closeSheet();tripTalk(k)}))});b.appendChild(g)}}])}
+  const g=el('div','grid');Object.entries(TRIPS).forEach(([k,T])=>{const t=TS(k);g.appendChild(card({img:tripCard(k).image.toDataURL()},T.name,(t.own?'Your island'+(t.cabin?' · '+T.cabin+' built':''):'Island for sale: '+T.price.toLocaleString()+' bones')+' · visited '+(t.visits||0)+'x',()=>{closeSheet();tripTalk(k)}))});b.appendChild(g)}},{id:'kart',label:'Kart Racing',render:kartTab}])}
 function tripTalk(k){const T=TRIPS[k],t=TS(k),o=[{t:'Buy a ticket ('+TICKET+' bones)',f:()=>tripWho(k)}];if(!t.own)o.push({t:'Buy the island ('+T.price.toLocaleString()+' bones)',f:()=>{if(S.bones<T.price){sfx.no();say('skye',["Oh, you're a little short for that. Islands aren't cheap, but they're worth it!"]);return}addBones(-T.price);t.own=1;sfx.fanfare();save();if(tripG[k])tripCabinSync(k);say('skye',['Congratulations! '+T.name+' is all yours!','Sail over to build your holiday '+T.cabin+' on the plot, and decorate the island with your Island app.'],null,()=>tripTalk(k))}});
   o.push({t:'Maybe later',f:()=>say('skye',['Bon voyage whenever you are ready!'])});say('skye',[T.name+'! '+T.blurb],o)}
 function tripWho(k){if(S.bones<TICKET){sfx.no();say('skye',["Tickets are "+TICKET+" bones. Come back when you've got a few more!"]);return}
@@ -5670,6 +5670,31 @@ function startTripTo(k,fr){if(TRIP||SEA.on)return;addBones(-TICKET);sfx.coin();i
 function tripHome(){if(!TRIP)return;const{k,fr}=TRIP;seaFade(()=>{TRIP=null;ISLV=null;if(tripG[k])tripG[k].visible=false;for(let i=BLD.length-1;i>=0;i--)if(BLD[i].trip)BLD.splice(i,1);
     if(fr&&NPC[fr]){const n=NPC[fr];n.trip=false;n.x=n.hx;n.z=n.hz;n.tgt=null;n.y=gy(n.x,n.z)}P.x=TKX+1.4;P.z=TKZ+3.2;P.face=Math.PI;P.y=gy(P.x,P.z);islBuild();camSnap=1;cullT=0;save()},
    ()=>{toast('Back home on the main island!');if(fr)emote(fr,'smile');unbusy()})}
+// ---- Pupkart: kart racing islands, reached from Pawsport Travel (the race itself runs in pupkart.html)
+const KENTRY=5000,KPRIZE=[10000,5000,2500],KTR=[{id:'beach',n:'Paws-Port Beach',i:'🏝️',c:'#3aa8e8',d:'Sunny laps past the lighthouse and the cruise ship'},{id:'snow',n:'Frosty Peaks',i:'🏔️',c:'#7aa8d8',d:'A snowy mountain pass above a frozen lake'},{id:'desert',n:'Canyon Dunes',i:'🏜️',c:'#e0904a',d:'Golden dunes, red mesas and a pyramid'},{id:'forest',n:'Blossom Woods',i:'🌸',c:'#e87aa8',d:'Cherry blossoms, giant mushrooms and a windmill'}];
+const ORDN=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function kartTab(b){const p=el('p');p.textContent='Take the ferry to the Pupkart racing islands! Each race costs '+KENTRY.toLocaleString()+' bones to enter. 1st place wins '+KPRIZE[0].toLocaleString()+' bones, 2nd wins '+KPRIZE[1].toLocaleString()+' and 3rd wins '+KPRIZE[2].toLocaleString()+'.';b.appendChild(p);
+  const K=S.kart||{},g=el('div','grid');KTR.forEach(T=>{const best=K.best&&K.best[T.id];g.appendChild(card({t:'<span style="font-size:19px">'+T.i+'</span>',c:T.c},T.n,'Entry '+KENTRY.toLocaleString()+' bones'+(best?' · best: '+ORDN(best):'')+(K.wins&&K.wins[T.id]?' · 🏆 x'+K.wins[T.id]:''),()=>{closeSheet();kartTalk(T)}))});b.appendChild(g)}
+function kartTalk(T){say('skye',[T.n+'! '+T.d+'.','Entry is '+KENTRY.toLocaleString()+' bones. Finish in the top three to win up to '+KPRIZE[0].toLocaleString()+' bones!'],[{t:'Race! ('+KENTRY.toLocaleString()+' bones)',f:()=>kartGo(T)},{t:'Maybe later',f:()=>say('skye',['The karts will be waiting!'])}])}
+function kartGo(T){if(TRIP||SEA.on||!booted)return;if(S.bones<KENTRY){sfx.no();say('skye',["The entry is "+KENTRY.toLocaleString()+" bones. Come back when you've got a few more!"]);return}
+  let ok=false;try{if(localStorage.getItem('mw.kart'))kartReturn(true)}catch(e){}
+  addBones(-KENTRY);sfx.coin&&sfx.coin();save();
+  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),slot,track:T.id,name:PNAME(),look:S.look||null,bal:S.bones,delta:0,pend:true,n:1,res:[]};
+  try{localStorage.setItem('mw.kart',JSON.stringify(t));ok=localStorage.getItem('mw.kart')!==null}catch(e){}
+  if(!ok){addBones(KENTRY);save();say('skye',["Oh dear, the ferry can't sail right now. Your bones are back in your pocket."]);return}
+  busy();const f=el('div');f.style.cssText='position:fixed;inset:0;background:#0b1a33;opacity:0;transition:opacity .45s;z-index:9999;display:grid;place-items:center;color:#fff;font:600 22px Fredoka,sans-serif';f.textContent='Sailing to '+T.n+'...';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity='1');
+  setTimeout(()=>{location.href='pupkart.html?mw=1'},600)}
+// settle a ticket that came back from Pupkart: prizes, refunds for races that never started, extra entries
+function kartReturn(quiet){let t=null;try{t=JSON.parse(localStorage.getItem('mw.kart')||'null')}catch(e){}if(!t||!t.id){try{localStorage.removeItem('mw.kart')}catch(e){}return}if(t.slot!==slot)return;
+  S.kart=S.kart||{};const K=S.kart;K.best=K.best||{};K.wins=K.wins||{};
+  if(K.last!==t.id){const refund=t.pend?KENTRY:0,net=Math.round((+t.delta||0)+refund);if(isFinite(net))addBones(Math.max(net,-S.bones));
+    const res=Array.isArray(t.res)?t.res:[];res.forEach(r=>{if(r.p>0&&(!K.best[t.track]||r.p<K.best[t.track]))K.best[t.track]=r.p;if(r.p===1)K.wins[t.track]=(K.wins[t.track]||0)+1});K.races=(K.races||0)+res.length;K.last=t.id;save();
+    if(!quiet){const T=KTR.find(x=>x.id===t.track)||KTR[0],won=res.reduce((a,r)=>a+(r.b||0),0),L=[];
+      if(!res.length)L.push(refund?"Back so soon? The race didn't start, so here's your "+KENTRY.toLocaleString()+" bones back.":"Back from "+T.n+"! Leaving mid-race means the entry is lost, I'm afraid. Better luck next time!");
+      else{L.push('Welcome back from '+T.n+'! You raced '+(res.length>1?res.length+' times and finished '+res.map(r=>ORDN(r.p)).join(', '):'and finished '+ORDN(res[0].p))+'.');
+        L.push(won?'That won you '+won.toLocaleString()+' bones'+(res.some(r=>r.p===1)?' and a Golden Bone trophy moment! 🏆':'!'):'No prize this time, but there is always the next race!');if(refund)L.push('Your last entry was never used, so here it is back.')}
+      setTimeout(()=>{try{if(won>0)sfx.fanfare();say('skye',L)}catch(e){}},900)}}
+  try{localStorage.removeItem('mw.kart')}catch(e){}}
 function tripEnd(){if(!TRIP)return;const{k,fr}=TRIP;TRIP=null;ISLV=null;if(tripG[k])tripG[k].visible=false;for(let i=BLD.length-1;i>=0;i--)if(BLD[i].trip)BLD.splice(i,1);if(fr&&NPC[fr])NPC[fr].trip=false}
 // ---- on the island
 function tripAction(){const k=TRIP.k,T=TRIPS[k],o=T.o,fx=P.x+Math.sin(P.face)*.7,fz=P.z+Math.cos(P.face)*.7;
@@ -8509,7 +8534,7 @@ function startGame(n,st){ac();resetRuntime();slot=n;S=st;try{treeApply()}catch(e
   if(!S.intro){S.intro=true;save();setTimeout(()=>{NPC.bonnie.x=P.x-1.6;NPC.bonnie.z=P.z+.4;NPC.bonnie.talk=true;
     say('bonnie',["Max! You made it to the island! Welcome to Max's World!","I'm Bonnie. Franky, Alphonso and Bella live here too. We could really use your help with a few things.",
      "That tent is your home for now. Pick fruit, catch fish and bugs, then sell them at Paw Mart for bones.","Talk to all of us to find out what we need. Have fun, Max!"],null,()=>{toast('Tip: press A near things to interact.')})},700)}
-  else toast('Welcome back to Island '+n+'!')}
+  else toast('Welcome back to Island '+n+'!');try{kartReturn()}catch(e){console.warn('kart',e)}}
 function backToTitle(){save();resetRuntime();booted=false;showTitle()}
 $('tCont').onclick=()=>{const l=lastSlot();if(l)startGame(l,readSlot(l))};$('tNew').onclick=newGame;$('tLoad').onclick=()=>{ac();slotList('load')};
 
@@ -8519,6 +8544,6 @@ $('tCont').onclick=()=>{const l=lastSlot();if(l)startGame(l,readSlot(l))};$('tNe
  await step(.55,'Planting the trees...',()=>{ISLX.old=true;try{layoutNature();if(typeof layoutLobes==='function')layoutLobes();try{moreRocks()}catch(e){console.warn(e)}try{cliffRocks()}catch(e){console.warn(e)}buildContactAO();buildGround69();if(!max.children.some(o=>o.userData.blob))addBlob(max,.42);Object.values(NPC).forEach(n=>{if(!n.m.g.children.some(o=>o.userData.blob))addBlob(n.m.g,.42/n.m.g.scale.x)});tripTreesInit();tripFruitTreesInit()}finally{ISLX.old=false}try{layoutLobes2()}catch(e){console.warn('lobes2',e)}});
  await step(.7,'Waking up the animals...',()=>{initFauna();initSky();initWeather();initPuddles()});
  await step(.85,'Building the houses...',()=>{buildHome();buildPlots();buildBridge();buildLookout();ensureDay();syncWorld()});
- await step(.95,'Almost ready...',()=>{P.x=-4;P.z=11;P.y=gy(P.x,P.z);cam.position.set(P.x+6,8,P.z+14);hudBones();hudTool();hudClock();applyTime();showTitle();cullStep(1);if(!LOW)try{renderer.compile(scene,cam)}catch(e){}});
+ await step(.95,'Almost ready...',()=>{P.x=-4;P.z=11;P.y=gy(P.x,P.z);cam.position.set(P.x+6,8,P.z+14);hudBones();hudTool();hudClock();applyTime();showTitle();cullStep(1);try{if(/[?&]kart=1/.test(location.search)){history.replaceState(null,'',location.pathname);const t=JSON.parse(localStorage.getItem('mw.kart')||'null'),st=t&&readSlot(t.slot);if(st)setTimeout(()=>startGame(t.slot,st),50)}}catch(e){console.warn('kart',e)}if(!LOW)try{renderer.compile(scene,cam)}catch(e){}});
  BOOT.set(1,'Ready!');requestAnimationFrame(frame);requestAnimationFrame(()=>requestAnimationFrame(()=>BOOT.done()))})();
 </script>
