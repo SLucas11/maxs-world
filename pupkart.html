@@ -876,7 +876,7 @@ function buildWorld(cfg){
  const wallTex=canvasTex(128,32,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?cfg.wall[1]:cfg.wall[0];x.fillRect(i*16,0,16,h)}x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,h-4,w,4)},true);
  guardrails();
  // ---- start line, arch, grandstand, bunting
- {const p=TP[0],T=TT[0],R=TR[0];const g=new THREE.PlaneGeometry(W,2.4);g.rotateX(-Math.PI/2);const m=mesh(g,new THREE.MeshStandardMaterial({map:chkTex,roughness:.6}),[p.x,p.y+.05,p.z],world,false);m.rotation.y=Math.atan2(T.x,T.z);m.receiveShadow=true;
+ {const p=TP[0],T=TT[0],R=TR[0];chkTex.wrapS=chkTex.wrapT=THREE.RepeatWrapping;chkTex.repeat.set(1,1);const m=decalAt(-1.2,0,2.4,W+2*RUMBLE,new THREE.MeshStandardMaterial({map:chkTex,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2}),.07);m.receiveShadow=true;
   const arch=new THREE.Group();arch.position.copy(p);arch.rotation.y=Math.atan2(T.x,T.z);world.add(arch);[-1,1].forEach(s=>{cyl(arch,.6,.7,8,GLOSS(0xffc83a),s*(W/2+2.5),4,0);sph(arch,.9,GLOSS(0xff5a9a),s*(W/2+2.5),8.4,0)});
   box(arch,W+6,2.2,1,GLOSS(0xff5a9a),0,8.2,0);const ban=canvasTex(1024,128,(x,w,h)=>{x.fillStyle='#ff5a9a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='700 76px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(cfg.n.toUpperCase()+' GRAND PRIX',w/2,h/2+4)});
   [-1,1].forEach(s=>{const b=mesh(new THREE.PlaneGeometry(W+5,1.9),new THREE.MeshBasicMaterial({map:ban}),[0,8.2,s*.51],arch,false);if(s<0)b.rotation.y=Math.PI});
