@@ -630,6 +630,7 @@ function skidInit(){if(AU.skidV||!AU.buf.skid)return;AU.skidV=mkVoice(AU.buf.ski
 function oneShot(name,vol=.4,rate=1,dur=0){const C=AU.ctx,b=AU.buf&&AU.buf[name];if(!C||!b||AU.muted)return;const s=C.createBufferSource(),g=C.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(AU.master);const t=C.currentTime;
  if(dur){g.gain.setValueAtTime(vol,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur)}s.start(t);s.stop(t+(dur||b.duration/rate));s.onended=()=>{s.disconnect();g.disconnect()}}
 // engine character per kart: two recorded layers crossfaded by revs, gears for the cars, direct drive for the go-kart
+const ENGVOL=.45;   // overall engine loudness (player + rivals)
 const VOICES={
  sport:{lo:['kart',.62,1.18],hi:['kart',1.05,1.95],gears:1,cut:[900,5200],vol:.5},
  gp:{lo:['kart',.85,1.5],hi:['kart',1.35,2.45],gears:5,cut:[1400,7000],vol:.46},
@@ -644,7 +645,7 @@ function engineAudio(p,dt){const C=AU.ctx;if(!C||!AU.buf||!AU.buf.kart)return;EN
  if(p&&ENG.pid!==p.K.id){engineStop();const V=VOICES[p.K.id]||VOICES.sport;if(AU.buf[V.lo[0]]&&AU.buf[V.hi[0]]){ENG.p={V,lo:mkVoice(AU.buf[V.lo[0]]),hi:mkVoice(AU.buf[V.hi[0]]),rpm:0};ENG.pid=p.K.id}}
  if(ENG.p){const E=ENG.p,V=E.V;const gas=on&&(race.phase==='count'?p.revIn:p.lastThrottle>0)?1:0;let target=race.phase==='count'?(gas?.55+Math.sin(race.t*30)*.03:.1):revsFor(p,V);
   if(p.boostT>0||p.rocketT>0)target+=.12;if(!p.grounded)target+=.15*gas;E.rpm+=(target-E.rpm)*(1-Math.exp(-step*(target>E.rpm?9:5)));const r=clamp(E.rpm,0,1.2),x=clamp((r-.3)/.5,0,1);
-  const load=.55+.45*gas,vol=on?V.vol*load:0;vset(E.lo,vol*Math.cos(x*Math.PI/2),lerp(V.lo[1],V.lo[2],r),lerp(V.cut[0],V.cut[1],r*.6+gas*.4),k);vset(E.hi,vol*Math.sin(x*Math.PI/2),lerp(V.hi[1],V.hi[2],r),lerp(V.cut[0],V.cut[1],r*.6+gas*.4),k);
+  const load=.55+.45*gas,vol=on?V.vol*load*ENGVOL:0;vset(E.lo,vol*Math.cos(x*Math.PI/2),lerp(V.lo[1],V.lo[2],r),lerp(V.cut[0],V.cut[1],r*.6+gas*.4),k);vset(E.hi,vol*Math.sin(x*Math.PI/2),lerp(V.hi[1],V.hi[2],r),lerp(V.cut[0],V.cut[1],r*.6+gas*.4),k);
   if(race.phase==='race'&&gas&&!ENG.gasPrev&&Math.abs(p.speed)<6)oneShot('accel',.18,1.1,1.6);ENG.gasPrev=!!gas}
  // tyre squeal on drifts
  if(AU.skidV){const sk=on&&p.drift.on&&p.grounded;const tr=p.drift.tier||0;vset(AU.skidV,sk?.16+tr*.04:0,sk?1+tr*.08:1,4000,k)}
@@ -652,7 +653,7 @@ function engineAudio(p,dt){const C=AU.ctx;if(!C||!AU.buf||!AU.buf.kart)return;EN
  const near=on?race.karts.filter(o=>o!==p&&!o.finished).map(o=>({o,d:o.visual.position.distanceTo(camera.position)})).filter(e=>e.d<45).sort((a,b)=>a.d-b.d).slice(0,2):[];
  for(let i=0;i<2;i++){const e=near[i];let R=ENG.riv[i];if(e){const V=VOICES[e.o.K.id]||VOICES.sport;if(!R||R.id!==e.o.K.id){killVoice(R&&R.v);const b=AU.buf[V.lo[0]];R=ENG.riv[i]=b?{id:e.o.K.id,v:mkVoice(b,true),pd:e.d}:null}
    if(R){const closing=clamp((R.pd-e.d)/step/40,-.25,.25);R.pd=e.d;const rr=revsFor(e.o,V);const rel=e.o.visual.position.clone().sub(camera.position);const ang=Math.atan2(rel.x,rel.z)-Math.atan2(camDir.x,camDir.z);
-    vset(R.v,V.vol*.55/(1+e.d*.18),lerp(V.lo[1],V.lo[2],rr)*(1+closing),lerp(V.cut[0],V.cut[1],rr*.7),k);if(R.v.g.pan)R.v.g.pan.pan.value=clamp(-Math.sin(ang),-1,1)*.8}}
+    vset(R.v,V.vol*ENGVOL*.55/(1+e.d*.18),lerp(V.lo[1],V.lo[2],rr)*(1+closing),lerp(V.cut[0],V.cut[1],rr*.7),k);if(R.v.g.pan)R.v.g.pan.pan.value=clamp(-Math.sin(ang),-1,1)*.8}}
   else if(R){vset(R.v,0,R.v.cur.r,1000,k);if(R.v.cur.v<.002){killVoice(R.v);ENG.riv[i]=null}}}}
 const camDir=new THREE.Vector3();
 function engineStop(){if(ENG.p){killVoice(ENG.p.lo);killVoice(ENG.p.hi)}ENG.p=null;ENG.pid=null;ENG.riv.forEach(R=>R&&killVoice(R.v));ENG.riv=[]}
@@ -979,7 +980,7 @@ const PROPS={
   const cols=[0xffb8d8,0xff8ac0,0x5aa84a,0xffd0e4];const R2=rng(31);const blobs=[];list.forEach(([x,y,z],k)=>{const s=.8+R2()*.6,c=k%3===2?2:k%2;for(let j=0;j<4;j++)blobs.push([x+(R2()-.5)*2.4*s,y+(4.4+R2()*1.6)*s,z+(R2()-.5)*2.4*s,(1.6+R2()*.8)*s,c])});
   [0,1,2].forEach(ci=>instanced(new THREE.IcosahedronGeometry(1,1),M(cols[ci],{roughness:.85,flatShading:true}),blobs.filter(b=>b[4]===ci),(o,[x,y,z,s])=>{o.position.set(x,y,z);o.rotation.set(0,0,0);o.scale.setScalar(s)}));
   // flower meadows
-  {const fl=scatter(R,900,4000,20,270,1.2,.3,99),fc=[0xff5a9a,0xffd23a,0xffffff,0xb07ae8,0xff8a3a];fc.forEach((c,ci)=>instanced(FOLG,M(c,{roughness:.6}),fl.filter((_,i)=>i%5===ci),(o,[x,y,z])=>{o.position.set(x,y+.25,z);o.scale.set(.22,.16,.22)}))}
+  {const fl=scatter(R,900,4000,20,270,1.2,.3,99),fc=[0xff5a9a,0xffd23a,0xffffff,0xb07ae8,0xff8a3a];const flg=new THREE.OctahedronGeometry(1,0);fc.forEach((c,ci)=>{const im=instanced(flg,M(c,{roughness:.6,flatShading:true}),fl.filter((_,i)=>i%5===ci),(o,[x,y,z],k)=>{o.position.set(x,y+.25,z);o.rotation.y=k;o.scale.set(.24,.18,.24)});im.castShadow=false})}
   // giant mushrooms and a windmill
   for(let i=0;i<6;i++){const [x,y,z]=placeLandmark(R,-160+i*60,(i%2?1:-1)*(60+R()*80),5),m=new THREE.Group();m.position.set(x,y,z);world.add(m);const h=4+R()*3;cyl(m,.8,1,h,M(0xfff4e6),0,h/2,0,12);
    const cap=sph(m,3.2,M(i%2?0xe8403a:0xff8ac0,{roughness:.5}),0,h,0,1,.55,1);for(let j=0;j<6;j++){const a=j/6*6.28;sph(m,.45,M(0xffffff),Math.cos(a)*2,h+1.2,Math.sin(a)*2,1,.4,1)}}
@@ -1382,8 +1383,9 @@ function collideKarts(){const ks=race.karts;for(let i=0;i<ks.length;i++)for(let 
   const nx=dx/d,nz=dz/d,ov=min-d,wa=a.K.weight*(a.starT>0?5:1),wb=b.K.weight*(b.starT>0?5:1),ta=wb/(wa+wb),tb=wa/(wa+wb);a.pos.x-=nx*ov*ta;a.pos.z-=nz*ov*ta;b.pos.x+=nx*ov*tb;b.pos.z+=nz*ov*tb;
   const rv=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(rv<0){const im=-rv*1.1;a.vel.x-=nx*im*ta;a.vel.z-=nz*im*ta;b.vel.x+=nx*im*tb;b.vel.z+=nz*im*tb;if((a.isPlayer||b.isPlayer)&&im>3)SFX.bump()}
   if((a.starT>0||a.rocketT>0)&&!(b.starT>0||b.rocketT>0))b.hitBy('big');else if((b.starT>0||b.rocketT>0)&&!(a.starT>0||a.rocketT>0))a.hitBy('big')}}}
+function boxHit(k,c){const ax=k.ppos.x,az=k.ppos.z,dx=k.pos.x-ax,dz=k.pos.z-az,L=dx*dx+dz*dz;let u=L>1e-6?((c.x-ax)*dx+(c.z-az)*dz)/L:1;u=u<0?0:u>1?1:u;const px=ax+dx*u-c.x,pz=az+dz*u-c.z;return px*px+pz*pz<2.3*2.3&&Math.abs(k.pos.y-c.y)<3.2}
 function boxStep(dt,t){for(const b of BOXES){if(b.off>0){b.off-=dt;if(b.off<=0){b.m.visible=true;b.m.scale.setScalar(.01)}continue}b.m.scale.lerp(V3(1,1,1),1-Math.exp(-6*dt));b.m.rotation.y=t*1.2+b.l;b.m.rotation.x=t*.7;b.m.position.y=b.y+Math.sin(t*2+b.l)*.18;
-  for(const k of race.karts){if(Math.abs(k.pos.x-b.m.position.x)<1.6&&Math.abs(k.pos.z-b.m.position.z)<1.6&&Math.abs(k.pos.y-b.m.position.y)<2.4){b.m.visible=false;b.off=2.5;burst(b.m.position,0xffffff,12);giveBox(k);break}}}}
+  for(const k of race.karts){if(boxHit(k,b.m.position)){b.m.visible=false;b.off=2.5;burst(b.m.position,0xffffff,12);giveBox(k);break}}}}
 function physStep(dt){const t=race.t;for(const k of race.karts){k.ppos.copy(k.pos);k.pyaw=k.yaw}
  if(race.phase==='count'){race.count-=dt;const c=Math.ceil(race.count-.6);if(c!==race.lastC){race.lastC=c;if(c>0&&c<=3){flash(String(c));SFX.count()}else if(c<=0){flash('GO!');SFX.go();race.phase='race';if(MW&&MW.pend){MW.pend=false;mwSave()}AU.musicOn=true}}
   // hold "rocket start": boost if accelerating right as GO hits
