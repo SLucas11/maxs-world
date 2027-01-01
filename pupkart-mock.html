@@ -1476,4 +1476,5 @@ requestAnimationFrame(frame);
 // test hooks
 window.PK={race,setup,startRace,renderNow:()=>renderer.render(scene,camera),sim:sec=>{const n=Math.round(sec/DT);for(let i=0;i<n;i++){physStep(DT);if(i%12===0){race.karts.forEach(k=>k.visualStep(DT*12,i*DT));partStep(DT*12)}}camStep(race.player,1/60,true)},step:(n=60,dt=1/60)=>{for(let i=0;i<n;i++)step(dt,performance.now()/1000+i*dt)},queryTrack,TL,itemWeights,rollItem,KARTS,camera};
 </script><script src="pbr/max2kart.js"></script>
+<script src="pbr/npc3d.js"></script>
 </body></html>

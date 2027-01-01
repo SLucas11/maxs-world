@@ -7,8 +7,14 @@
 (function(){'use strict';
 var Q=new URLSearchParams(location.search);
 var M2=window.MWMAX2={on:Q.get('max2')!=='0',active:false,ready:false,err:[]};
-var S2=1.32,BS=1;   // BS: body (everything but the head) +10% on request, head stays the same size
-   // 1.2 matched the classic Max's presence; +10% on request   // the upright model reads smaller than the chunky classic Max: scale up for the same presence on screen
+var S0=1.32,GROW=1.2,S2=S0*GROW,BS=1;   // S0: the size the poses/tools were fitted at (1.2 matched the classic Max, +10% on request); GROW: whole model +20% on request (head and body together)
+   // BS: body-only scale, kept at 1 (body-only growth was rejected)
+// Growth pivots: the extra 20% is centred on the point where he touches the thing he's on, so he still sits ON the seat, lies ON the bed with his
+// head on the pillow, grips the ladder and lies on the surfboard instead of floating/sinking. [x,y,z] in max-local world units, measured at S0.
+// 0 upright / all fours (feet) 1 sitting (bottom) 2 in bed (head on the pillow, side on the mattress) 3 curled up 4 climbing (feet on the rung, paws on the rails) 5 lying on the board
+var PIV={0:[0,0,0],1:[0,.03,0],2:[0,.18,.15],3:[-.04,.04,.03],4:[0,0,.2],5:[0,.045,.2]},pv=new THREE.Vector3(),pvT=new THREE.Vector3(),pvP=false;
+// play items he leans into while using them (the classic rig stays upright there): grow away from the ladder rails / slide steps, not into them
+var PLAYPIV={ladder:[0,0,.3],slide:[0,0,.3]};
 var T,data=null,geo=null,mat=null,mesh=null,bones=null,B={},J=[],hidden=new Set(),oldMouth=null,mouthRel=null,w=0,hideT=0;
 var lids=[],qv=0,QT=1.22;   // QT: how far he tips forward onto all fours
 var paw=null,HOLD={x:-.95,z:-1.6},aRx=0,aRz=-1.28,hw=0,pb=0,lastMd=0,lastSd=1;
@@ -57,9 +63,22 @@ function hideOld(){max.traverse(function(o){if(o===mesh||!(o.isMesh||o.isSprite|
 function attach(){if(!M2.ready||!M2.on)return;try{if(!isMaxLook(S&&S.look))return}catch(e){}
   if(!mesh)build();if(mesh.parent!==max)max.add(mesh);
   try{oldMouth=jaw.position.clone();oldMouth.z+=.06}catch(e){oldMouth=new THREE.Vector3(0,-.12,.24)}
-  grabTools();hideOld();M2.active=true;fire('attach');try{SHF=0;renderer.shadowMap.needsUpdate=true}catch(e){}}
-function detach(){fire('detach');releaseTools();if(mesh&&mesh.parent)mesh.parent.remove(mesh);hidden.forEach(function(o){o.layers.set(0)});hidden.clear();M2.active=false;
+  grabTools();hideOld();M2.active=true;blobFit(true);fitItems(true);fire('attach');try{SHF=0;renderer.shadowMap.needsUpdate=true}catch(e){}}
+function detach(){fire('detach');releaseTools();if(mesh&&mesh.parent)mesh.parent.remove(mesh);hidden.forEach(function(o){o.layers.set(0)});hidden.clear();M2.active=false;blobFit(false);fitItems(false);
   try{headG.position.set(0,.55,.27)}catch(e){}try{SHF=0;renderer.shadowMap.needsUpdate=true}catch(e){}}
+// items refitted to the bigger Max (mock only, put back for Classic Max). furn: indoor furniture by id, isl: island/garden objects by id, scale about their base.
+// quilt: the bed covers' bump over his body [x,y,z] multipliers, so the bigger Max stays tucked in.
+var BEDA={aL:[-.5,0,.6],aR:[-.5,0,-.6]};M2.BEDA=BEDA;   // arms while in bed (tucked under the covers)
+var FIT={furn:{dogbed:1.2},isl:{},quilt:[1.25,1.4,1.3]};M2.FIT=FIT;
+function fitOne(g,k,on){if(!g)return;var u=g.userData;if(!u.m2fs)u.m2fs=g.scale.clone();var f=on&&k?k:1;g.scale.set(u.m2fs.x*f,u.m2fs.y*f,u.m2fs.z*f)}
+function fitItems(on){try{FM.forEach(function(g,it){if(it&&(FIT.furn[it.id]||g.userData.m2fs))fitOne(g,FIT.furn[it.id],on)})}catch(e){}
+  try{ISLOBJ.forEach(function(o){if(o&&o.it&&(FIT.isl[o.it.id]||o.g.userData.m2fs))fitOne(o.g,FIT.isl[o.it.id],on)})}catch(e){}}
+function fitQuilt(p){if(!p||p.k!=='sleep'||!p.bulge||p.m2q)return;var q=FIT.quilt;p.m2q=1;p.bulge.scale.x*=q[0];p.bulge.scale.z*=q[2];p.bly*=q[1]}
+// live size: M2.S2 is the current model scale (npc3d.js reads it to size Bonnie); M2.grow(g) changes the growth (1 = the old size)
+M2.S0=S0;M2.GROW=GROW;M2.S2=S2;M2.PIV=PIV;
+M2.grow=function(g){GROW=g;S2=S0*g;M2.GROW=g;M2.S2=S2;if(mesh){mesh.scale.setScalar(S2);paw.scale.setScalar(1/(S2*BS))}blobFit(M2.active)};
+// his soft ground shadow (the classic blob under max) grows with him; restored for Classic Max
+function blobFit(on){try{max.children.forEach(function(o){if(!o.userData.blob)return;if(!o.userData.m2s)o.userData.m2s=o.scale.clone();var b=o.userData.m2s;o.scale.set(b.x*(on?GROW:1),b.y*(on?GROW:1),b.z)})}catch(e){}}
 M2.hooks={attach:[],detach:[],drive:[]};function fire(k,a){M2.hooks[k].forEach(function(f){try{f(a)}catch(e){if(M2.err.length<20)log('hook '+k,e)}})}
 M2.state={};
 M2.set=function(on){M2.on=!!on;try{localStorage.setItem('max2.on',on?'1':'0')}catch(e){}if(on)attach();else detach();btn()};
@@ -112,24 +131,32 @@ function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
   if(pb>0){var m=md||lastMd,s=md?sd:lastSd,k=pb,hy=J[0].y,hz=0,hx=0;
     var L2=function(b,x,y,z){b.rotation.set(b.rotation.x+(x-b.rotation.x)*k,b.rotation.y+(y-b.rotation.y)*k,b.rotation.z+(z-b.rotation.z)*k)};
     if(m===1){hy=J[0].y-.1;L2(h,.3,0,0);L2(lL,-1.45,0,0);L2(lR,-1.45,0,0);L2(aL,-.35,0,aL.rotation.z);L2(aR,-.35,0,-1.2)}
-    else if(m===2){hy=.27;hz=-.3;L2(h,1.12,s*1.5,0);L2(lL,-.35,0,0);L2(lR,-.5,0,0);L2(aL,-.9,0,.2);L2(aR,-.9,0,-.2);L2(hd,-.15,0,0);L2(c,.08,0,0)}
+    else if(m===2){hy=.27;hz=-.3;L2(h,1.12,s*1.5,0);L2(lL,-.35,0,0);L2(lR,-.5,0,0);L2(aL,BEDA.aL[0],BEDA.aL[1],BEDA.aL[2]);L2(aR,BEDA.aR[0],BEDA.aR[1],BEDA.aR[2]);L2(hd,-.15,0,0);L2(c,.08,0,0)}
     else if(m===3){hy=pose&&pose.k==='warm'?.19:.24;hz=-.22;L2(h,1.45,s*1.5,0);L2(lL,-1.35,0,0);L2(lR,-1.2,0,0);L2(aL,-1.1,0,.25);L2(aR,-1,0,-.25);L2(hd,.1,0,0);L2(c,.3,0,0)}
     else if(m===4){var cl=Math.sin(now*11);L2(h,-A(max.rotation.x,0)+.5,0,0);L2(aL,-2.35+cl*.45,0,.25);L2(aR,-2.35-cl*.45,0,-.25);L2(lL,-.35-cl*.35,0,0);L2(lR,-.35+cl*.35,0,0);L2(hd,-.45,0,0)}
     else if(m===5){var pd=Math.sin(now*9);hy=.2;L2(h,1.5,0,0);L2(hd,-1.25,0,0);L2(c,-.1,0,0);var st=SURF&&SURF.ph==='paddle';L2(aL,st?-1.55+pd*.9:-1.35,0,.35);L2(aR,st?-1.55-pd*.9:-1.35,0,-.35);L2(lL,.05,0,.08);L2(lR,.05,0,-.08)}
     h.position.set(h.position.x+(hx-h.position.x)*k,h.position.y+(hy-h.position.y)*k,h.position.z+(hz-h.position.z)*k)}
   // longer body/legs: lift the hips so his feet stay on the ground (upright, all fours, sitting, climbing). Lying down (bed, curl, surfboard)
   // he rests on his side/belly and the unscaled head, so the hips keep their height there or he'd hover above the bed/ground.
+  // grow about the contact point of the current pose (blended with the feet pivot as he gets on/off)
+  var pm0=PIV[0],pm1=PIV[pb>0?(md||lastMd):0]||pm0,pp=null;try{if((!md||md===4)&&PLAY&&PLAY.ph==='play')pp=PLAYPIV[PLAY.id]}catch(e){}
+  if(pp)pvT.fromArray(pp);else pvT.set(pm0[0]+(pm1[0]-pm0[0])*pb,pm0[1]+(pm1[1]-pm0[1])*pb,pm0[2]+(pm1[2]-pm0[2])*pb);pv.lerp(pvT,pp||pvP?.15:1);pvP=!!pp;
+  mesh.position.copy(pv).multiplyScalar(1-GROW);
   var lie=(md||lastMd)===2||(md||lastMd)===3||(md||lastMd)===5?pb:0;h.position.y*=1+(BS-1)*(1-lie);
   // keep held tools in the new mouth: headG follows the head bone so tool offsets (authored for the old mouth) land correctly
   h.updateMatrix();c.updateMatrix();hd.updateMatrix();tmpM.multiplyMatrices(h.matrix,c.matrix).multiply(hd.matrix);
-  tmpV.copy(mouthRel).applyMatrix4(tmpM).multiplyScalar(S2);                       // new mouth, in max-local space
+  tmpV.copy(mouthRel).applyMatrix4(tmpM).multiplyScalar(S2).add(mesh.position);                       // new mouth, in max-local space
   tmpQ.setFromEuler(headG.rotation);var off=oldMouth.clone().applyQuaternion(tmpQ);headG.position.copy(tmpV).sub(off);
   var es=1;try{es=A(eyes[0].scale.y,1)}catch(e){}var bl=Math.max(0,Math.min(1,(1-es)/.9));
   for(var i=0;i<lids.length;i++){var L=lids[i];if(bl<.04){L.g.visible=false;continue}L.g.visible=true;
     L.lid.scale.set(L.rx,L.ry*bl,L.rz);L.lid.position.y=-L.ry*bl;L.lash.scale.set(L.rx*1.02,L.ry*.12,L.rz*1.05);L.lash.position.y=-L.ry*bl*2+L.ry*.1;L.lash.visible=bl>.5}
-  M2.state.quad=qv;M2.state.tool=tk;M2.state.hold=hw;M2.state.wave=w;M2.state.pose=pose;fire('drive',M2.state);
-  grabTools();if(now>hideT){hideT=now+.8;hideOld()}}
+  M2.state.md=md||(pb>0?lastMd:0);M2.state.pb=pb;M2.state.quad=qv;M2.state.tool=tk;M2.state.hold=hw;M2.state.wave=w;M2.state.pose=pose;fire('drive',M2.state);
+  grabTools();fitQuilt(pose);if(now>hideT){hideT=now+.8;hideOld();fitItems(true)}}
 
+var MIRF={fov:1.2,aim:1.22};   // (the normal follow cameras are left alone: at the default zoom he's still small on phone/iPad.) mirror view: fov (tan) widening and look-at height factor for the grown Max
+function mirFit(){var o={fov:cam.fov,q:cam.quaternion.clone()},sz=1;try{sz=Math.max(.9,(S.look&&S.look.size)||1)}catch(e){}
+  var k=(GROW-1)/.2;   // MIRF is tuned for +20%; scale the correction with the growth
+  cam.fov=2*Math.atan(Math.tan(o.fov*Math.PI/360)*(1+(MIRF.fov-1)*k))*180/Math.PI;cam.updateProjectionMatrix();cam.lookAt(P.x,.56*sz*(1+(MIRF.aim-1)*k),P.z);return o}
 // ---------- panel button ----------
 var bEl=null;function btn(){var p=document.getElementById('pbrPanel');if(!p)return;if(!bEl){bEl=document.createElement('button');bEl.style.cssText='border:0;border-radius:6px;padding:4px 6px;font:600 10px system-ui;color:#fff';
   bEl.onclick=function(e){e.stopPropagation();M2.set(!M2.on)};var row=p.firstElementChild;row.insertBefore(bEl,row.lastElementChild)}
@@ -142,6 +169,9 @@ var bEl=null;function btn(){var p=document.getElementById('pbrPanel');if(!p)retu
   load().then(function(){
     // rebuild hook: the game clears max's children whenever the look changes
     var orig=window.setPlayerLook;window.setPlayerLook=function(L){var r=orig.apply(this,arguments);hidden.clear();M2.active=false;if(M2.on&&isMaxLook(L))attach();return r};
-    var rr=renderer.render;renderer.render=function(sc){if(M2.active&&(sc===scene||sc===sceneIn))try{drive()}catch(e){if(M2.err.length<20)log('drive',e)}return rr.apply(this,arguments)};
+    var rr=renderer.render;renderer.render=function(sc,c){if(M2.active&&(sc===scene||sc===sceneIn)){try{drive()}catch(e){if(M2.err.length<20)log('drive',e)}
+      // wardrobe mirror: the game frames a 1.4-tall Max; widen the view and aim higher for the bigger Max (this frame only, the game's camera is put back after)
+      var mf=null;try{if(GROW!==1&&MIR.on&&c===cam)mf=mirFit()}catch(e){}if(mf){var r=rr.apply(this,arguments);cam.fov=mf.fov;cam.quaternion.copy(mf.q);cam.updateProjectionMatrix();return r}}
+      return rr.apply(this,arguments)};
     if(M2.on)attach();setTimeout(btn,500);setInterval(btn,3000)}).catch(function(e){log('load',e)})})();
 })();

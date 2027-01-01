@@ -16,7 +16,7 @@ a='<script src="lib/three.min.js"></script>';assert k.count(a)==1
 k=k.replace(a,a+'\n<script src="pbr/core.js"></script>',1)
 assert k.count("location.replace('index.html?kart=1')")==1
 k=k.replace("location.replace('index.html?kart=1')","location.replace('pbr-mock.html?kart=1')")
-k=k.replace('</body>','<script src="pbr/max2kart.js"></script>\n</body>')
+k=k.replace('</body>','<script src="pbr/max2kart.js"></script>\n<script src="pbr/npc3d.js"></script>\n</body>')
 k=k.replace('<title>','<title>MOCK · ',1)
 open('pupkart-mock.html','w').write(k)
 PY
