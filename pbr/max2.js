@@ -2,13 +2,14 @@
 // The game still builds and animates its classic Max (legs, head, tail, body groups). This module hides those meshes and
 // adds a skinned version of the new model whose skeleton is driven every frame FROM the classic rig:
 //   front legs -> arms, back legs -> legs, headG -> head, bodyG -> chest, tail segments -> tail.
-// Poses get an upright-dog translation (sit on the bottom, curl up on the side to sleep), tools stay in his mouth.
+// Poses get an upright-dog translation (sit on the bottom, curl up on the side to sleep), tools are held in his right paw (fishing casts, digging, chopping and net swings use his arm).
 // Only used for Max himself (no custom dog look). Toggle with the "New Max" button or ?max2=0.
 (function(){'use strict';
 var Q=new URLSearchParams(location.search);
 var M2=window.MWMAX2={on:Q.get('max2')!=='0',active:false,ready:false,err:[]};
 var S2=1.2;   // the upright model reads smaller than the chunky classic Max: scale up for the same presence on screen
 var T,data=null,geo=null,mat=null,mesh=null,bones=null,B={},J=[],hidden=new Set(),oldMouth=null,mouthRel=null,w=0,hideT=0;
+var paw=null,HOLD={x:-.95,z:-1.6},aRx=0,aRz=-1.28,hw=0;
 var tmpM=new THREE.Matrix4(),tmpV=new THREE.Vector3(),tmpE=new THREE.Euler(),tmpQ=new THREE.Quaternion();
 function log(s,e){M2.err.push(s+': '+(e&&e.message||e));console.warn('[max2]',s,e)}
 function low(){try{return LOW}catch(e){return false}}
@@ -33,7 +34,12 @@ function build(){var T=THREE;bones=[];B={};
   data.bones.forEach(function(n,i){var p=data.parent[i],b=B[n];if(p){B[p].add(b);b.position.copy(J[i]).sub(J[data.bones.indexOf(p)])}else b.position.copy(J[i])});
   mesh=new T.SkinnedMesh(geo,mat);mesh.name='max2';mesh.scale.setScalar(S2);mesh.add(B.hips);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
   mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
-  mouthRel=new T.Vector3().fromArray(data.mouth).sub(J[data.bones.indexOf('head')])}
+  mouthRel=new T.Vector3().fromArray(data.mouth).sub(J[data.bones.indexOf('head')]);
+  paw=new T.Object3D();paw.name='max2_paw';B.armR.add(paw);paw.position.set(.066,.028,.03).multiplyScalar(data.k||1.6);
+  paw.quaternion.setFromEuler(new T.Euler(HOLD.x,0,HOLD.z)).invert();paw.scale.setScalar(1/S2)}
+function tools(){try{return Object.values(toolG)}catch(e){return[]}}
+function grabTools(){tools().forEach(function(g){if(g.parent===paw)return;if(!g.userData.m2o)g.userData.m2o={p:g.position.clone(),q:g.quaternion.clone()};paw.add(g);g.position.set(0,0,0)})}
+function releaseTools(){tools().forEach(function(g){if(g.parent!==paw)return;var o=g.userData.m2o;try{headG.add(g)}catch(e){}if(o){g.position.copy(o.p);g.quaternion.copy(o.q)}delete g.userData.m2o})}
 
 // ---------- attach / detach ----------
 function isMaxLook(L){return !L||L===MAXLOOK}
@@ -43,8 +49,8 @@ function hideOld(){max.traverse(function(o){if(o===mesh||!(o.isMesh||o.isSprite|
 function attach(){if(!M2.ready||!M2.on)return;try{if(!isMaxLook(S&&S.look))return}catch(e){}
   if(!mesh)build();if(mesh.parent!==max)max.add(mesh);
   try{oldMouth=jaw.position.clone();oldMouth.z+=.06}catch(e){oldMouth=new THREE.Vector3(0,-.12,.24)}
-  hideOld();M2.active=true;try{SHF=0;renderer.shadowMap.needsUpdate=true}catch(e){}}
-function detach(){if(mesh&&mesh.parent)mesh.parent.remove(mesh);hidden.forEach(function(o){o.layers.set(0)});hidden.clear();M2.active=false;
+  grabTools();hideOld();M2.active=true;try{SHF=0;renderer.shadowMap.needsUpdate=true}catch(e){}}
+function detach(){releaseTools();if(mesh&&mesh.parent)mesh.parent.remove(mesh);hidden.forEach(function(o){o.layers.set(0)});hidden.clear();M2.active=false;
   try{headG.position.set(0,.55,.27)}catch(e){}try{SHF=0;renderer.shadowMap.needsUpdate=true}catch(e){}}
 M2.set=function(on){M2.on=!!on;try{localStorage.setItem('max2.on',on?'1':'0')}catch(e){}if(on)attach();else detach();btn()};
 
@@ -55,14 +61,25 @@ function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
   if(pose)sitP=pose.k==='sit'||pose.k==='bath'||pose.k==='tub';
   // wave when greeting / happy, otherwise arm down
   var want=0;try{if((typeof smileT!=='undefined'&&smileT>.3)||(typeof dlg!=='undefined'&&dlg&&!pose&&!mv))want=1}catch(e){}
+  // which tool (if any) is out in his paw
+  var tk=null,fi=null,ta=0;try{tools();for(var k in toolG)if(toolG[k].visible){tk=k;break}}catch(e){}try{ta=toolAnim>0?toolAnim:0}catch(e){}
+  try{if(tk==='rod'&&F&&F.on&&typeof F.cast==='number'&&/wait|nib|bite/.test(F.ph))fi=F}catch(e){}
+  if(tk)want=0;hw+=((tk?1:0)-hw)*.2;
   w+=(want-w)*.12;
   var h=B.hips,c=B.chest,hd=B.head,aL=B.armL,aR=B.armR,lL=B.legL,lR=B.legR,t1=B.tail,t2=B.tail2;
   h.position.copy(J[0]);h.rotation.set(0,0,0);if(mv)h.position.y+=Math.abs(Math.sin(g))*.016;
   c.rotation.set(A(bodyG.rotation.x,0),0,A(bodyG.rotation.z,0)*1.6);
-  hd.rotation.set(A(headG.rotation.x,0)*.85,A(headG.rotation.y,0),A(headG.rotation.z,0));
+  var toolNod=ta>0?Math.sin(ta*14)*.35:0;   // the classic rig nods the head to use a mouth tool; the paw does that now
+  hd.rotation.set((A(headG.rotation.x,0)-toolNod*hw)*.85,A(headG.rotation.y,0),A(headG.rotation.z,0));
   var fl=pl[0]?A(pl[0].lg.rotation.x,0):0,fr=pl[2]?A(pl[2].lg.rotation.x,0):0,bl=pl[1]?A(pl[1].lg.rotation.x,0):0,br=pl[3]?A(pl[3].lg.rotation.x,0):0;
   aL.rotation.set(fl*.8,0,.1);
-  aR.rotation.set(fr*.8*(1-w)-.35*w,0,-1.28*(1-w)+w*(.1+Math.sin(now*10)*.28));
+  var rx=fr*.8*(1-w)-.35*w,rz=-1.28*(1-w)+w*(.1+Math.sin(now*10)*.28);
+  if(tk){var hx=HOLD.x+fr*.12,hz=HOLD.z;
+    if(fi){var cst=fi.cast;if(cst<1){hx=cst<.4?HOLD.x+(-3.05-HOLD.x)*Math.sin(cst/.4*Math.PI/2):-3.05+2.55*Math.min(1,(cst-.4)/.22)}      // wind up overhead, then throw
+      else hx=-1.05+(fi.ph==='bite'?Math.sin(now*32)*.12:0)+(fi.dip>0?.1:0)}                                               // hold the line out; jiggle on a bite
+    else if(ta>0)hx=HOLD.x+Math.sin(ta*14)*.75;                                                                          // dig / chop / swing
+    rx=rx+(hx-rx)*hw;rz=rz+(hz-rz)*hw}
+  aRx+=(rx-aRx)*(fi||ta>0?1:.35);aRz+=(rz-aRz)*(fi||ta>0?1:.35);aR.rotation.set(aRx,0,aRz);
   lL.rotation.set(bl*.75,0,0);lR.rotation.set(br*.75,0,0);
   var ts=tailSeg||[],wag0=ts[0]?A(ts[0].rotation.z,0):0,wag2=ts[2]?A(ts[2].rotation.z,0):wag0;
   t1.rotation.set(0,wag0*3.2,0);t2.rotation.set(0,wag2*3.2,0);var tv=tail&&tail.visible!==false?1:.001;t1.scale.setScalar(tv);
@@ -74,7 +91,7 @@ function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
   h.updateMatrix();c.updateMatrix();hd.updateMatrix();tmpM.multiplyMatrices(h.matrix,c.matrix).multiply(hd.matrix);
   tmpV.copy(mouthRel).applyMatrix4(tmpM).multiplyScalar(S2);                       // new mouth, in max-local space
   tmpQ.setFromEuler(headG.rotation);var off=oldMouth.clone().applyQuaternion(tmpQ);headG.position.copy(tmpV).sub(off);
-  if(now>hideT){hideT=now+.8;hideOld()}}
+  grabTools();if(now>hideT){hideT=now+.8;hideOld()}}
 
 // ---------- panel button ----------
 var bEl=null;function btn(){var p=document.getElementById('pbrPanel');if(!p)return;if(!bEl){bEl=document.createElement('button');bEl.style.cssText='border:0;border-radius:6px;padding:4px 6px;font:600 10px system-ui;color:#fff';
