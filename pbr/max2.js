@@ -10,7 +10,7 @@ var M2=window.MWMAX2={on:Q.get('max2')!=='0',active:false,ready:false,err:[]};
 var S2=1.32;   // 1.2 matched the classic Max's presence; +10% on request   // the upright model reads smaller than the chunky classic Max: scale up for the same presence on screen
 var T,data=null,geo=null,mat=null,mesh=null,bones=null,B={},J=[],hidden=new Set(),oldMouth=null,mouthRel=null,w=0,hideT=0;
 var lids=[],qv=0,QT=1.22;   // QT: how far he tips forward onto all fours
-var paw=null,HOLD={x:-.95,z:-1.6},aRx=0,aRz=-1.28,hw=0;
+var paw=null,HOLD={x:-.95,z:-1.6},aRx=0,aRz=-1.28,hw=0,pb=0,lastMd=0,lastSd=1;
 var tmpM=new THREE.Matrix4(),tmpV=new THREE.Vector3(),tmpE=new THREE.Euler(),tmpQ=new THREE.Quaternion();
 function log(s,e){M2.err.push(s+': '+(e&&e.message||e));console.warn('[max2]',s,e)}
 function low(){try{return LOW}catch(e){return false}}
@@ -65,6 +65,9 @@ M2.set=function(on){M2.on=!!on;try{localStorage.setItem('max2.on',on?'1':'0')}ca
 
 // ---------- per-frame drive (runs right before the game renders the world) ----------
 function A(v,d){return typeof v==='number'&&isFinite(v)?v:d}
+// playground / ladder: read what the classic code is doing from its leg pose (legPose 'sit' = front .42 / back -1.4) and body pitch
+function playMode(){var f=0,b=0,nf=0,nb=0,mx=0;for(var i=0;i<legs.length;i++){var l=legs[i].lg;mx=Math.max(mx,Math.abs(l.rotation.x));if(l.position.z>0){f+=l.rotation.x;nf++}else{b+=l.rotation.x;nb++}}f/=nf||1;b/=nb||1;
+  if(Math.abs(f-.42)<.06&&Math.abs(b+1.4)<.06)return 'sit';if(A(max.rotation.x,0)<-.6)return 'climb';if(mx<.02)return 'stand';return 'quad'}
 function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
   var now=performance.now()/1000,pl=legs,mv=false,g=0,pose=null,sitP=false;try{mv=P.spd>.5;g=gaitPh}catch(e){}try{pose=POSE}catch(e){}
   if(pose)sitP=pose.k==='sit'||pose.k==='bath'||pose.k==='tub';
@@ -74,7 +77,9 @@ function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
   var tk=null,fi=null,ta=0;try{tools();for(var k in toolG)if(toolG[k].visible){tk=k;break}}catch(e){}try{ta=toolAnim>0?toolAnim:0}catch(e){}
   try{if(tk==='rod'&&F&&F.on&&typeof F.cast==='number'&&/wait|nib|bite/.test(F.ph))fi=F}catch(e){}
   if(tk)want=0;hw+=((tk?1:0)-hw)*.2;
-  var quad=!tk&&!want&&!pose;try{if((typeof SURF!=='undefined'&&SURF)||(typeof SEA!=='undefined'&&SEA.on)||(typeof PLAY!=='undefined'&&PLAY))quad=false}catch(e){}
+  var quad=!tk&&!want&&!pose,pm=null,surfLie=false;try{if(typeof PLAY!=='undefined'&&PLAY)pm=playMode()}catch(e){}
+  try{if(typeof SURF!=='undefined'&&SURF){quad=false;surfLie=/paddle|wait|wipe/.test(SURF.ph)}else if((typeof SEA!=='undefined'&&SEA.on)||(typeof MIR!=='undefined'&&MIR.on))quad=false;   // boat deck; mirror: stands up to show off the outfit
+  else if(pm)quad=pm==='quad'&&!tk}catch(e){}
   qv+=((quad?1:0)-qv)*.1;
   w+=(want-w)*.12;
   var h=B.hips,c=B.chest,hd=B.head,aL=B.armL,aR=B.armR,lL=B.legL,lR=B.legR,t1=B.tail,t2=B.tail2;
@@ -96,10 +101,21 @@ function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
   h.rotation.x+=qv*QT;h.position.y-=qv*.012;hd.rotation.x-=qv*QT*.88;   // tip the body forward from the hips, lift the head to look ahead
   var ts=tailSeg||[],wag0=ts[0]?A(ts[0].rotation.z,0):0,wag2=ts[2]?A(ts[2].rotation.z,0):wag0;
   t1.rotation.set(0,wag0*3.2,0);t2.rotation.set(0,wag2*3.2,0);var tv=tail&&tail.visible!==false?1:.001;t1.scale.setScalar(tv);
-  if(pose&&pose.ph==='hold'){
-    if(sitP){h.position.y=J[0].y-.1;h.rotation.x=.3;lL.rotation.x=lR.rotation.x=-1.45;aL.rotation.x=aR.rotation.x=-.35;aR.rotation.z=-1.2}
-    else if(pose.k==='sleep'){var sd=pose.side||1;h.rotation.set(0,0,sd*1.38);h.position.y=.09;lL.rotation.x=lR.rotation.x=-.9;aL.rotation.x=aR.rotation.x=-.7;aR.rotation.z=-1.1;hd.rotation.y*=.25;hd.rotation.z=0}}
+  // held poses: 1 sit (furniture, swings, seesaw...), 2 in bed (lies along the bed, head on the pillow), 3 curled up (dog bed nap, by the fire),
+  // 4 climbing (ladder, slide steps), 5 lying on the surfboard. Blended in/out so landing and getting up don't snap.
+  var md=0,sd=1;
+  if(pose&&pose.ph==='hold'){sd=pose.side||1;if(sitP)md=1;else if(pose.k==='sleep'){var bd=null;try{bd=BEDS[pose.it.id]}catch(e){}md=bd&&!bd.nap?2:3}else if(pose.k==='warm')md=3}
   else if(pose&&(pose.ph==='in'||pose.ph==='out')){lL.rotation.x*=.5;lR.rotation.x*=.5}
+  else if(pm==='sit')md=1;else if(pm==='climb')md=4;else if(surfLie)md=5;
+  if(md){lastMd=md;lastSd=sd}pb+=((md?1:0)-pb)*.2;if(pb<.002)pb=0;
+  if(pb>0){var m=md||lastMd,s=md?sd:lastSd,k=pb,hy=J[0].y,hz=0,hx=0;
+    var L2=function(b,x,y,z){b.rotation.set(b.rotation.x+(x-b.rotation.x)*k,b.rotation.y+(y-b.rotation.y)*k,b.rotation.z+(z-b.rotation.z)*k)};
+    if(m===1){hy=J[0].y-.1;L2(h,.3,0,0);L2(lL,-1.45,0,0);L2(lR,-1.45,0,0);L2(aL,-.35,0,aL.rotation.z);L2(aR,-.35,0,-1.2)}
+    else if(m===2){hy=.27;hz=-.3;L2(h,1.12,s*1.5,0);L2(lL,-.35,0,0);L2(lR,-.5,0,0);L2(aL,-.9,0,.2);L2(aR,-.9,0,-.2);L2(hd,-.15,0,0);L2(c,.08,0,0)}
+    else if(m===3){hy=pose&&pose.k==='warm'?.19:.24;hz=-.22;L2(h,1.45,s*1.5,0);L2(lL,-1.35,0,0);L2(lR,-1.2,0,0);L2(aL,-1.1,0,.25);L2(aR,-1,0,-.25);L2(hd,.1,0,0);L2(c,.3,0,0)}
+    else if(m===4){var cl=Math.sin(now*11);L2(h,-A(max.rotation.x,0)+.5,0,0);L2(aL,-2.35+cl*.45,0,.25);L2(aR,-2.35-cl*.45,0,-.25);L2(lL,-.35-cl*.35,0,0);L2(lR,-.35+cl*.35,0,0);L2(hd,-.45,0,0)}
+    else if(m===5){var pd=Math.sin(now*9);hy=.2;L2(h,1.5,0,0);L2(hd,-1.25,0,0);L2(c,-.1,0,0);var st=SURF&&SURF.ph==='paddle';L2(aL,st?-1.55+pd*.9:-1.35,0,.35);L2(aR,st?-1.55-pd*.9:-1.35,0,-.35);L2(lL,.05,0,.08);L2(lR,.05,0,-.08)}
+    h.position.set(h.position.x+(hx-h.position.x)*k,h.position.y+(hy-h.position.y)*k,h.position.z+(hz-h.position.z)*k)}
   // keep held tools in the new mouth: headG follows the head bone so tool offsets (authored for the old mouth) land correctly
   h.updateMatrix();c.updateMatrix();hd.updateMatrix();tmpM.multiplyMatrices(h.matrix,c.matrix).multiply(hd.matrix);
   tmpV.copy(mouthRel).applyMatrix4(tmpM).multiplyScalar(S2);                       // new mouth, in max-local space
