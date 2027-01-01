@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PBR texture preview</title>
+<style>
+:root{--bg:#1d2633;--fg:#f4efe6}
+body{margin:0;background:var(--bg);color:var(--fg);font:600 12px/1.3 system-ui,sans-serif;overflow:hidden}
+#c{display:block;width:100vw;height:100vh}
+.lb{position:absolute;transform:translate(-50%,0);background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px;white-space:nowrap;pointer-events:none}
+#info{position:absolute;left:8px;top:6px;font:500 11px ui-monospace,monospace;white-space:pre;background:rgba(0,0,0,.4);padding:4px 6px;border-radius:6px}
+</style></head><body>
+<canvas id="c"></canvas><div id="info">loading…</div>
+<script>
+var Q=new URLSearchParams(location.search);window.LOW=Q.get('low')==='1';
+</script>
+<script src="../lib/three.min.js"></script>
+<script src="./tex.js"></script>
+<script>
+// ?low=1 -> 256px set; ?tile=1 -> 3x3 tiled flat planes under grazing light (seam check); ?kind=a,b -> subset
+var renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+(function(){
+const TILE=Q.get('tile')==='1';
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a3545);
+// soft sky environment for reflections
+const envS=new THREE.Scene(),sky=new THREE.Mesh(new THREE.SphereGeometry(10,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,
+  vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 p;void main(){float y=normalize(p).y;vec3 c=mix(vec3(.35,.3,.25),vec3(.55,.75,1.),smoothstep(-.2,.6,y));c+=vec3(2.,1.7,1.2)*pow(max(0.,dot(normalize(p),normalize(vec3(-.5,.6,.6)))),40.);gl_FragColor=vec4(c,1.);}'}));
+envS.add(sky);const pm=new THREE.PMREMGenerator(renderer);if(Q.get('env')==='1')scene.environment=pm.fromScene(envS).texture;
+scene.add(new THREE.HemisphereLight(0xcfe6ff,0x8a7050,.55));
+const sun=new THREE.DirectionalLight(0xfff0d8,1.7);sun.position.set(TILE?-6:-4,TILE?1.6:6,TILE?3:6);scene.add(sun);
+const COL={grass:'#7ccf5a',sand:'#f2deb0',rock:'#9a9a9a',dirt:'#b58a5a',cobble:'#b8b0a0',wood_plank:'#c08a50',wood_grain:'#a8703c',bark:'#7a5230',roof_tile:'#d9544a',brick:'#c0563e',stone_wall:'#a8a29a',plaster:'#f4ead8',fabric:'#5a8ad8',metal_brushed:'#c8ccd2',water:'#3aa0d8',leaf:'#4caf50',snow:'#ffffff'};
+const T=window.MWPBR_TEX,kinds=Q.get('kind')?Q.get('kind').split(','):T.kinds,cols=Math.min(6,kinds.length),rows=Math.ceil(kinds.length/cols);
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);
+function uvScale(g,su,sv){const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*su,a.getY(i)*sv);g.setAttribute('uv2',a)}
+const labels=[],times=[];const t0=performance.now();
+kinds.forEach((k,n)=>{const s=T.get(k);times.push(k+' '+s.ms.toFixed(1)+'ms '+(s.mode));
+  const c=new THREE.Color(COL[k]||'#ffffff').convertSRGBToLinear();c.r/=s.tint.r;c.g/=s.tint.g;c.b/=s.tint.b;
+  const m=new THREE.MeshStandardMaterial({color:c,map:s.map,normalMap:s.normalMap,roughnessMap:s.roughnessMap,roughness:s.roughnessMap?1:.08,aoMap:s.aoMap,metalness:k==='metal_brushed'?1:0});(Q.get('strip')||'').split(',').forEach(f=>{if(f)m[f]=null});
+  const cx=(n%cols-(cols-1)/2)*2.4,cy=-(Math.floor(n/cols)-(rows-1)/2)*2.5;
+  if(TILE){const g=new THREE.PlaneGeometry(2.2,2.2);uvScale(g,3,3);const p=new THREE.Mesh(g,m);p.position.set(cx,cy,0);scene.add(p);labels.push([k,new THREE.Vector3(cx,cy-1.2,0)])}
+  else{const sg=new THREE.SphereGeometry(.55,64,32);uvScale(sg,2,1);const sp=new THREE.Mesh(sg,m);sp.position.set(cx-.55,cy+.1,0);scene.add(sp);
+    const pg=new THREE.PlaneGeometry(1,1.3);uvScale(pg,1,1.3);const pl=new THREE.Mesh(pg,m);pl.position.set(cx+.6,cy+.1,0);pl.rotation.y=-.35;scene.add(pl);
+    labels.push([k,new THREE.Vector3(cx,cy-.75,0)])}});
+const gen=performance.now()-t0;
+const W=cols*2.4,H=rows*2.5;cam.position.set(0,0,Math.max(H/2/Math.tan(15*Math.PI/180),W/2/Math.tan(15*Math.PI/180)/cam.aspect)*1.02);cam.lookAt(0,0,0);
+(function loop(){renderer.render(scene,cam);requestAnimationFrame(loop)})();
+labels.forEach(([k,v])=>{const p=v.clone().project(cam),d=document.createElement('div');d.className='lb';d.textContent=k+' · '+T.get(k).scale+'m';d.style.left=(p.x*.5+.5)*innerWidth+'px';d.style.top=(-p.y*.5+.5)*innerHeight+'px';document.body.appendChild(d)});
+document.getElementById('info').textContent='size '+T.size+'  gen '+gen.toFixed(0)+'ms  GPU '+(T.bytes()/1048576).toFixed(1)+'MB';
+window.__done={size:T.size,gen,bytes:T.bytes(),ms:T.stats.ms};
+})();
+</script></body></html>
