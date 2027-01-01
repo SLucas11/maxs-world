@@ -66,6 +66,9 @@ function tick(t){requestAnimationFrame(tick);if(last)fr.push(t-last);last=t;if(f
 // start once the game has built the island
 (function wait(){let ok=false;try{ok=window.__ready&&typeof renderer!=='undefined'&&typeof scene!=='undefined'}catch(e){}
   if(!ok)return setTimeout(wait,200);MWPBR.ready=true;for(const m of MWPBR.mods)if(m.init)try{m.init()}catch(e){MWPBR.err(m.name+' init',e)}
-  mkUI();requestAnimationFrame(tick);setInterval(()=>{try{MWPBR.sweep()}catch(e){MWPBR.err('sweep',e)}},1200);
+  mkUI();requestAnimationFrame(tick);
+  // no PBR material modules in this build: hide the PBR switches, keep the rest of the panel (miniature look, new Max, stats)
+  const hasMat=MWPBR.mods.some(m=>['tex','light','mat'].indexOf(m.name)>=0);MWPBR.hasMat=hasMat;
+  if(!hasMat){box.querySelector('#pbrBtn').style.display='none';box.querySelectorAll('[data-f]').forEach(b=>b.style.display='none');MWPBR.set(true);return}setInterval(()=>{try{MWPBR.sweep()}catch(e){MWPBR.err('sweep',e)}},1200);
   let want=Q.get('pbr');if(want===null){try{want=_g.call(localStorage,PFX+'pbr.on')}catch(e){}}if(want!=='0')MWPBR.set(true)})();
 })();
