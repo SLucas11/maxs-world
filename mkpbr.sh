@@ -5,7 +5,7 @@ python3 - <<'PY'
 s=open('index.html').read()
 a='<script src="app.js" crossorigin="anonymous"></script>'
 assert s.count(a)==1
-s=s.replace(a,'<script src="pbr/core.js"></script>\n<script src="pbr/acnh.js"></script>   <!-- PBR materials (tex/light/mat) removed from the mock on request; files kept in pbr/ -->\n<script src="pbr/max2.js"></script>\n<script src="pbr/max2wear.js"></script>')
+s=s.replace(a,'<script src="pbr/core.js"></script>\n<!-- PBR materials (tex/light/mat) removed from the mock on request; files kept in pbr/ -->\n<script src="pbr/max2.js"></script>\n<script src="pbr/max2wear.js"></script>\n<script src="pbr/npc3d.js"></script>')
 s=s.replace("window.APPV='","window.APPV='pbr-mock-",1)
 s=s.replace('<title>',"<title>PBR mock · ",1)
 s=s.replace("location.href='pupkart.html?mw=1'","location.href='pupkart-mock.html?mw=1'")
