@@ -7,7 +7,7 @@
 (function(){'use strict';
 var Q=new URLSearchParams(location.search);
 var M2=window.MWMAX2={on:Q.get('max2')!=='0',active:false,ready:false,err:[]};
-var S2=1.32,BS=1.1;   // BS: body (everything but the head) +10% on request, head stays the same size
+var S2=1.32,BS=1;   // BS: body (everything but the head) +10% on request, head stays the same size
    // 1.2 matched the classic Max's presence; +10% on request   // the upright model reads smaller than the chunky classic Max: scale up for the same presence on screen
 var T,data=null,geo=null,mat=null,mesh=null,bones=null,B={},J=[],hidden=new Set(),oldMouth=null,mouthRel=null,w=0,hideT=0;
 var lids=[],qv=0,QT=1.22;   // QT: how far he tips forward onto all fours

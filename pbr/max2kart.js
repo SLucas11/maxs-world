@@ -11,12 +11,13 @@ function parse(buf){var T=THREE,dv=new DataView(buf);if(dv.getUint32(0,true)!==0
   d.pos=take(Float32Array,nv*3);d.nor=take(Int8Array,nv*3);d.uv=take(Uint16Array,nv*2);d.idx=take(Uint16Array,ni);d.si=take(Uint8Array,nv*4);d.sw=take(Uint8Array,nv*4);return d}
 // seated pose (bone-local rotations), same conventions as the in-game driver
 var POSE={hips:[.15,0,0,-.06],legL:[-1.5,0,-.08],legR:[-1.5,0,.08],armL:[-1.15,0,.25],armR:[-1.1,0,-.95],head:[.12,0,0],chest:[-.05,0,0],tail:[.9,0,0],tail2:[.3,0,0]};
+var OFF={};   // optional per-bone local position offsets [x,y,z] (model units)
 function bake(d){var T=THREE,J=d.joint.map(function(j){return new T.Vector3(j[0],j[1],j[2])}),bones={},list=[];
   d.bones.forEach(function(n,i){var b=new T.Object3D();bones[n]=b;list.push(b)});
   d.bones.forEach(function(n,i){var p=d.parent[i],b=bones[n];if(p){bones[p].add(b);b.position.copy(J[i]).sub(J[d.bones.indexOf(p)])}else b.position.copy(J[i])});
   var root=new T.Object3D();root.add(bones.hips);root.updateMatrixWorld(true);
   var inv=list.map(function(b){return new T.Matrix4().copy(b.matrixWorld).invert()});
-  d.bones.forEach(function(n){var r=POSE[n];if(r){bones[n].rotation.set(r[0],r[1],r[2]);if(r[3])bones[n].position.y+=r[3]}});bones.hips.scale.setScalar(1.1);bones.head.scale.setScalar(1/1.1);root.updateMatrixWorld(true);
+  d.bones.forEach(function(n){var r=POSE[n];if(r){bones[n].rotation.set(r[0],r[1],r[2]);if(r[3])bones[n].position.y+=r[3]}var o=OFF[n];if(o){bones[n].position.x+=o[0];bones[n].position.y+=o[1];bones[n].position.z+=o[2]}});root.updateMatrixWorld(true);
   var M=list.map(function(b,i){return new T.Matrix4().multiplyMatrices(b.matrixWorld,inv[i])});
   var nv=d.nv,P=new Float32Array(nv*3),N=new Float32Array(nv*3),v=new T.Vector3(),n=new T.Vector3(),acc=new T.Vector3(),accn=new T.Vector3(),m3=new T.Matrix3();
   for(var i=0;i<nv;i++){acc.set(0,0,0);accn.set(0,0,0);for(var k=0;k<4;k++){var w=d.sw[i*4+k]/255;if(!w)continue;var bm=M[d.si[i*4+k]];
@@ -28,7 +29,7 @@ function bake(d){var T=THREE,J=d.joint.map(function(j){return new T.Vector3(j[0]
 var GEO=null,MAT=null;
 function mk(){var T=THREE,g=new T.Group();g.userData.max2=1;var m=new T.Mesh(GEO,MAT);m.castShadow=true;g.add(m);return g}
 fetch('pbr/max2/max2.bin').then(function(r){if(!r.ok)throw new Error('max2.bin '+r.status);return r.arrayBuffer()}).then(function(buf){
-  var T=THREE,d=parse(buf);GEO=bake(d);var touch=matchMedia('(pointer:coarse)').matches,s=touch?512:1024,tl=new T.TextureLoader();
+  var T=THREE,d=parse(buf);GEO=bake(d);K2.dbg={POSE:POSE,OFF:OFF,d:d,rebake:function(){GEO=bake(d);return GEO}};var touch=matchMedia('(pointer:coarse)').matches,s=touch?512:1024,tl=new T.TextureLoader();
   var col=tl.load('pbr/max2/col'+s+'.jpg'),nrm=tl.load('pbr/max2/nrm'+s+'.jpg');col.flipY=false;nrm.flipY=false;col.encoding=T.sRGBEncoding;
   MAT=new T.MeshStandardMaterial({color:new T.Color(.78,.78,.78),map:col,normalMap:nrm,normalScale:new T.Vector2(.8,.8),roughness:.8,metalness:0});   // Pupkart brightens every driver x1.3; cancel that for the textured modelMAT.userData.max2=1;
   (function hook(){var ok=false;try{ok=typeof MAXDEF!=='undefined'&&typeof sitPose==='function'}catch(e){}if(!ok)return setTimeout(hook,100);
