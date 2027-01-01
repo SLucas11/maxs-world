@@ -358,6 +358,8 @@ body.redec #acts,body.redec #stick,body.redec #prompt,body.redec #keys,body.rede
 <script src="pbr/tex.js"></script>
 <script src="pbr/light.js"></script>
 <script src="pbr/mat.js"></script>
+<script src="pbr/acnh.js"></script>
+<script src="pbr/max2.js"></script>
 <script>
 // boot loader: show progress, catch errors, then run the game script after the first paint
 addEventListener('error',e=>{if(!window.__ready&&window.BOOT)BOOT.err('Something went wrong while loading: '+e.message)});
@@ -5686,7 +5688,7 @@ function kartGo(T){if(TRIP||SEA.on||!booted)return;if(S.bones<KENTRY){sfx.no();s
   try{localStorage.setItem('mw.kart',JSON.stringify(t));ok=localStorage.getItem('mw.kart')!==null}catch(e){}
   if(!ok){addBones(KENTRY);save();say('skye',["Oh dear, the ferry can't sail right now. Your bones are back in your pocket."]);return}
   busy();const f=el('div');f.style.cssText='position:fixed;inset:0;background:#0b1a33;opacity:0;transition:opacity .45s;z-index:9999;display:grid;place-items:center;color:#fff;font:600 22px Fredoka,sans-serif';f.textContent='Sailing to '+T.n+'...';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity='1');
-  setTimeout(()=>{location.href='pupkart.html?mw=1'},600)}
+  setTimeout(()=>{location.href='pupkart-mock.html?mw=1'},600)}
 // settle a ticket that came back from Pupkart: prizes, refunds for races that never started, extra entries
 function kartReturn(quiet){let t=null;try{t=JSON.parse(localStorage.getItem('mw.kart')||'null')}catch(e){}if(!t||!t.id){try{localStorage.removeItem('mw.kart')}catch(e){}return}if(t.slot!==slot)return;
   S.kart=S.kart||{};const K=S.kart;K.best=K.best||{};K.wins=K.wins||{};
