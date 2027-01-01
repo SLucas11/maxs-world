@@ -7,7 +7,8 @@
 (function(){'use strict';
 var Q=new URLSearchParams(location.search);
 var M2=window.MWMAX2={on:Q.get('max2')!=='0',active:false,ready:false,err:[]};
-var S2=1.32;   // 1.2 matched the classic Max's presence; +10% on request   // the upright model reads smaller than the chunky classic Max: scale up for the same presence on screen
+var S2=1.32,BS=1.1;   // BS: body (everything but the head) +10% on request, head stays the same size
+   // 1.2 matched the classic Max's presence; +10% on request   // the upright model reads smaller than the chunky classic Max: scale up for the same presence on screen
 var T,data=null,geo=null,mat=null,mesh=null,bones=null,B={},J=[],hidden=new Set(),oldMouth=null,mouthRel=null,w=0,hideT=0;
 var lids=[],qv=0,QT=1.22;   // QT: how far he tips forward onto all fours
 var paw=null,HOLD={x:-.95,z:-1.6},aRx=0,aRz=-1.28,hw=0,pb=0,lastMd=0,lastSd=1;
@@ -34,8 +35,8 @@ function build(){var T=THREE;bones=[];B={};
   data.bones.forEach(function(n,i){var b=new T.Bone();b.name='max2_'+n;bones.push(b);B[n]=b});
   data.bones.forEach(function(n,i){var p=data.parent[i],b=B[n];if(p){B[p].add(b);b.position.copy(J[i]).sub(J[data.bones.indexOf(p)])}else b.position.copy(J[i])});
   mesh=new T.SkinnedMesh(geo,mat);mesh.name='max2';mesh.scale.setScalar(S2);mesh.add(B.hips);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
-  mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
-  M2.B=B;M2.mesh=mesh;M2.data=data;M2.J=J;M2.S2=S2;
+  mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));B.hips.scale.setScalar(BS);B.head.scale.setScalar(1/BS);
+  M2.B=B;M2.mesh=mesh;M2.data=data;M2.J=J;M2.S2=S2;M2.BS=BS;
   mouthRel=new T.Vector3().fromArray(data.mouth).sub(J[data.bones.indexOf('head')]);
   // eyelids: fur-coloured caps over the painted eyes, slid down by the classic rig's blink (eyes[i].scale.y)
   var hj=J[data.bones.indexOf('head')],k=data.k||1.6,lg=new T.SphereGeometry(1,16,10),lm=new T.MeshStandardMaterial({color:0xbf9673,roughness:.9,skinning:false}),
@@ -43,7 +44,7 @@ function build(){var T=THREE;bones=[];B={};
   [-1,1].forEach(function(sd){var g=new T.Group();g.position.set(sd*.053*k,.352*k,.073*k).sub(hj);g.rotation.y=sd*.38;B.head.add(g);
     var lid=new T.Mesh(lg,lm),lash=new T.Mesh(lg,dm);lid.castShadow=false;lash.castShadow=false;g.add(lid);g.add(lash);g.visible=false;lids.push({g:g,lid:lid,lash:lash,rx:.027*k,ry:.03*k,rz:.013*k})});
   paw=new T.Object3D();paw.name='max2_paw';B.armR.add(paw);paw.position.set(.066,.028,.03).multiplyScalar(data.k||1.6);
-  paw.quaternion.setFromEuler(new T.Euler(HOLD.x,0,HOLD.z)).invert();paw.scale.setScalar(1/S2)}
+  paw.quaternion.setFromEuler(new T.Euler(HOLD.x,0,HOLD.z)).invert();paw.scale.setScalar(1/(S2*BS))}
 function tools(){try{return Object.values(toolG)}catch(e){return[]}}
 function grabTools(){tools().forEach(function(g){if(g.parent===paw)return;if(!g.userData.m2o)g.userData.m2o={p:g.position.clone(),q:g.quaternion.clone()};paw.add(g);g.position.set(0,0,0)})}
 function releaseTools(){tools().forEach(function(g){if(g.parent!==paw)return;var o=g.userData.m2o;try{headG.add(g)}catch(e){}if(o){g.position.copy(o.p);g.quaternion.copy(o.q)}delete g.userData.m2o})}
@@ -116,6 +117,9 @@ function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
     else if(m===4){var cl=Math.sin(now*11);L2(h,-A(max.rotation.x,0)+.5,0,0);L2(aL,-2.35+cl*.45,0,.25);L2(aR,-2.35-cl*.45,0,-.25);L2(lL,-.35-cl*.35,0,0);L2(lR,-.35+cl*.35,0,0);L2(hd,-.45,0,0)}
     else if(m===5){var pd=Math.sin(now*9);hy=.2;L2(h,1.5,0,0);L2(hd,-1.25,0,0);L2(c,-.1,0,0);var st=SURF&&SURF.ph==='paddle';L2(aL,st?-1.55+pd*.9:-1.35,0,.35);L2(aR,st?-1.55-pd*.9:-1.35,0,-.35);L2(lL,.05,0,.08);L2(lR,.05,0,-.08)}
     h.position.set(h.position.x+(hx-h.position.x)*k,h.position.y+(hy-h.position.y)*k,h.position.z+(hz-h.position.z)*k)}
+  // longer body/legs: lift the hips so his feet stay on the ground (upright, all fours, sitting, climbing). Lying down (bed, curl, surfboard)
+  // he rests on his side/belly and the unscaled head, so the hips keep their height there or he'd hover above the bed/ground.
+  var lie=(md||lastMd)===2||(md||lastMd)===3||(md||lastMd)===5?pb:0;h.position.y*=1+(BS-1)*(1-lie);
   // keep held tools in the new mouth: headG follows the head bone so tool offsets (authored for the old mouth) land correctly
   h.updateMatrix();c.updateMatrix();hd.updateMatrix();tmpM.multiplyMatrices(h.matrix,c.matrix).multiply(hd.matrix);
   tmpV.copy(mouthRel).applyMatrix4(tmpM).multiplyScalar(S2);                       // new mouth, in max-local space

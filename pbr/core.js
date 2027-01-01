@@ -63,6 +63,15 @@ function tick(t){requestAnimationFrame(tick);if(last)fr.push(t-last);last=t;if(f
   const heap=performance.memory?(performance.memory.usedJSHeapSize/1048576).toFixed(0)+'MB':'-';let ql='-',pr='-';try{ql=QL.lv;pr=renderer.getPixelRatio().toFixed(2)}catch(e){}
   stat.textContent=(1000/a).toFixed(0)+' fps  avg '+a.toFixed(1)+'ms  worst '+w.toFixed(0)+'ms\ncalls '+(inf.render?inf.render.calls:'-')+'  tris '+(inf.render?(inf.render.triangles/1000).toFixed(0)+'k':'-')+
     '\ntex '+(inf.memory?inf.memory.textures:'-')+'  geo '+(inf.memory?inf.memory.geometries:'-')+'  shaders '+(inf.programs?inf.programs.length:'-')+'\nheap '+heap+'  quality '+ql+'  res '+pr+(MWPBR.log.length?'\n⚠ '+MWPBR.log[MWPBR.log.length-1].slice(0,60):'')}
+// test build only: 1,000,000 bones once per save slot so everything can be tried (sandboxed save, never the real one)
+// Flag lives in the save itself (S.mockGift1m), so a deleted / brand-new island in the same slot gets it too; saves only ever reach the sandbox.
+// Stops cleanly on pages without the island game (pupkart-mock.html).
+(function gift(){let S0=null;
+  function chk(){let ok=false,cur=null;try{ok=booted&&slot&&typeof S!=='undefined'&&S&&typeof addBones==='function';cur=ok?S:null}catch(e){}   // globals appear once the boot loader injects #gameMain
+    if(ok&&cur!==S0){S0=cur;if(!cur.mockGift1m){try{cur.mockGift1m=1;addBones(1000000);save();toast('Test build: 1,000,000 bones added!')}catch(e){MWPBR.err('gift',e)}}}
+    setTimeout(chk,1000)}
+  function start(){if(document.getElementById('gameMain'))chk()}   // island page only; pupkart-mock.html has no #gameMain -> nothing runs
+  if(document.readyState==='loading')addEventListener('DOMContentLoaded',start,{once:true});else start()})();
 // start once the game has built the island
 (function wait(){let ok=false;try{ok=window.__ready&&typeof renderer!=='undefined'&&typeof scene!=='undefined'}catch(e){}
   if(!ok)return setTimeout(wait,200);MWPBR.ready=true;for(const m of MWPBR.mods)if(m.init)try{m.init()}catch(e){MWPBR.err(m.name+' init',e)}

@@ -16,7 +16,7 @@ function bake(d){var T=THREE,J=d.joint.map(function(j){return new T.Vector3(j[0]
   d.bones.forEach(function(n,i){var p=d.parent[i],b=bones[n];if(p){bones[p].add(b);b.position.copy(J[i]).sub(J[d.bones.indexOf(p)])}else b.position.copy(J[i])});
   var root=new T.Object3D();root.add(bones.hips);root.updateMatrixWorld(true);
   var inv=list.map(function(b){return new T.Matrix4().copy(b.matrixWorld).invert()});
-  d.bones.forEach(function(n){var r=POSE[n];if(r){bones[n].rotation.set(r[0],r[1],r[2]);if(r[3])bones[n].position.y+=r[3]}});root.updateMatrixWorld(true);
+  d.bones.forEach(function(n){var r=POSE[n];if(r){bones[n].rotation.set(r[0],r[1],r[2]);if(r[3])bones[n].position.y+=r[3]}});bones.hips.scale.setScalar(1.1);bones.head.scale.setScalar(1/1.1);root.updateMatrixWorld(true);
   var M=list.map(function(b,i){return new T.Matrix4().multiplyMatrices(b.matrixWorld,inv[i])});
   var nv=d.nv,P=new Float32Array(nv*3),N=new Float32Array(nv*3),v=new T.Vector3(),n=new T.Vector3(),acc=new T.Vector3(),accn=new T.Vector3(),m3=new T.Matrix3();
   for(var i=0;i<nv;i++){acc.set(0,0,0);accn.set(0,0,0);for(var k=0;k<4;k++){var w=d.sw[i*4+k]/255;if(!w)continue;var bm=M[d.si[i*4+k]];
