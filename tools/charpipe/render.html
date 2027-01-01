@@ -1,0 +1,67 @@
+<!doctype html><html><body style="margin:0;background:#fff"><canvas id="c"></canvas><script src="three.min.js"></script><script>
+// Review renderer for chars/<name>.bin: loads the binary exactly like the game loader and draws a contact sheet.
+const Q=new URLSearchParams(location.search),BIN=Q.get('bin'),COL=Q.get('col'),NRM=Q.get('nrm'),MODE=Q.get('mode')||'views';
+(async()=>{const T=THREE,buf=await (await fetch(BIN)).arrayBuffer(),dv=new DataView(buf);if(dv.getUint32(0,true)!==0x3258414d)throw 'magic';
+const hl=dv.getUint32(4,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));let o=8+hl;const nv=H.nv,ni=H.ni;
+function take(A,n){const a=new A(buf,o,n);o+=n*A.BYTES_PER_ELEMENT;o=(o+3)&~3;return a}
+const pos=take(Float32Array,nv*3),nor=take(Int8Array,nv*3),uv=take(Uint16Array,nv*2),idx=take(Uint16Array,ni),si=take(Uint8Array,nv*4),sw=take(Uint8Array,nv*4);
+const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(nor,3,true));
+geo.setAttribute('uv',new T.BufferAttribute(uv,2,true));geo.setIndex(new T.BufferAttribute(idx,1));geo.setAttribute('skinIndex',new T.BufferAttribute(si,4));geo.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));
+// weight colours
+const BC=[[.9,.9,.9],[1,.85,.1],[.2,.5,1],[1,.2,.2],[.1,.8,.2],[.8,.2,1],[1,.5,0],[0,.9,.9],[.4,.2,.1]],cols=new Float32Array(nv*3);
+for(let i=0;i<nv;i++)for(let k=0;k<4;k++){const b=si[i*4+k],w=sw[i*4+k]/255;for(let c=0;c<3;c++)cols[i*3+c]+=BC[b][c]*w}
+geo.setAttribute('color',new T.BufferAttribute(cols,3));
+const tl=new T.TextureLoader(),ld=u=>new Promise(r=>tl.load(u,t=>{t.flipY=false;r(t)}));const col=await ld(COL);col.encoding=T.sRGBEncoding;const nrm=NRM?await ld(NRM):null;
+const matT=new T.MeshStandardMaterial({map:col,normalMap:nrm,normalScale:new T.Vector2(.8,.8),roughness:.82,metalness:0,skinning:true});
+const matW=new T.MeshLambertMaterial({vertexColors:true,skinning:true});
+const J=H.joint.map(j=>new T.Vector3(...j)),B={},bones=[];
+H.bones.forEach(n=>{const b=new T.Bone();b.name=n;bones.push(b);B[n]=b});
+H.bones.forEach((n,i)=>{const p=H.parent[i];if(p){B[p].add(B[n]);B[n].position.copy(J[i]).sub(J[H.bones.indexOf(p)])}else B[n].position.copy(J[i])});
+const mesh=new T.SkinnedMesh(geo,matT);mesh.add(B.hips);mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));mesh.frustumCulled=false;
+const sc=new T.Scene();sc.background=new T.Color(0xdde8f0);sc.add(new T.HemisphereLight(0xffffff,0x8a7a6a,1.0));const dl=new T.DirectionalLight(0xffffff,1.6);dl.position.set(1.5,3,4);sc.add(dl);
+const dl2=new T.DirectionalLight(0xbfd8ff,.6);dl2.position.set(-3,1,-2);sc.add(dl2);sc.add(mesh);
+const grid=new T.Mesh(new T.CircleGeometry(H.height*.7,32),new T.MeshLambertMaterial({color:0xb8c8a8}));grid.rotation.x=-Math.PI/2;sc.add(grid);
+// markers: joints, eyes, mouth
+const mk=new T.Group();sc.add(mk);const sph=new T.SphereGeometry(1,12,8);
+function dot(p,r,c,wire){const m=new T.Mesh(sph,new T.MeshBasicMaterial({color:c,wireframe:!!wire,depthTest:false,transparent:true,opacity:wire?.9:1}));m.position.copy(p);m.scale.setScalar(r);m.renderOrder=9;mk.add(m);return m}
+function markers(on){mk.clear();if(!on)return;mesh.updateMatrixWorld(true);bones.forEach(b=>dot(b.getWorldPosition(new T.Vector3()),H.height*.012,0xff00ff));
+  if(H.eyeC)[-1,1].forEach(s=>{const e=new T.Vector3(s*H.eyeC[0],H.eyeC[1],H.eyeC[2]);dot(e,H.height*.006,0x00ffff);dot(e,H.eyeR,0x00ffff,1);dot(new T.Vector3(s*H.eyes[0],H.eyes[1],H.eyes[2]),H.height*.005,0xffff00)});if(H.mouth)dot(new T.Vector3(...H.mouth),H.height*.012,0xff2020)}
+const R=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});R.outputEncoding=T.sRGBEncoding;
+const h=H.height,cy=h*.5;
+function cam(dir,zoom,ty){const c=new T.PerspectiveCamera(24,1,.01,20);const d=new T.Vector3(...dir).normalize().multiplyScalar(h*3.1/(zoom||1));c.position.set(d.x,d.y+(ty??cy),d.z);c.lookAt(0,ty??cy,0);return c}
+const V={front:[0,0,1],side:[1,0,0],back:[0,0,-1],q34:[.75,.35,.9],lside:[-1,0,0],q34b:[-.8,.3,-.8]};
+function reset(){bones.forEach((b,i)=>{b.rotation.set(0,0,0);b.scale.setScalar(1)});const i0=0;B.hips.position.copy(J[0])}
+const AR=H.arm?[H.arm.restL,H.arm.restR]:[.1,-1.28],QA=H.arm?[H.arm.quadL-H.arm.restL,H.arm.quadR-H.arm.restR]:[.51,-.69],LL=H.legLen||.147,aL=(x,z)=>B.armL.rotation.set(x||0,0,AR[0]+(z||0)),aR=(x,z)=>B.armR.rotation.set(x||0,0,AR[1]+(z||0));
+const W=g=>{const s=Math.sin(g)*.6;B.legL.rotation.x=s;B.legR.rotation.x=-s;aL(-s*.8);aR(s*.8);B.hips.position.y+=Math.abs(Math.sin(g))*.016;B.tail.rotation.y=Math.sin(g*2)*.5;B.head.rotation.z=Math.sin(g)*.05};
+const QT=1.22,P={   // poses: same conventions as pbr/max2.js drive(); arms start from the header's armRest (Max: .10 / -1.28)
+ rest:()=>{},
+ 'driver rest':()=>{aL();aR()},
+ 'walk@0':()=>W(0),'walk@90':()=>W(Math.PI/2),'walk@180':()=>W(Math.PI),'walk@270':()=>W(Math.PI*1.5),
+ 'walk 1':()=>{const s=.55;B.legL.rotation.x=s;B.legR.rotation.x=-s;aL(-s*.8);aR(s*.8);B.hips.position.y+=.016},
+ 'walk 2':()=>{const s=-.55;B.legL.rotation.x=s;B.legR.rotation.x=-s;aL(-s*.8);aR(s*.8)},
+ 'all fours':()=>{aL(-QT,QA[0]);aR(-QT,QA[1]);B.legL.rotation.x=-QT;B.legR.rotation.x=-QT;B.hips.rotation.x=QT;B.hips.position.y-=.012;B.head.rotation.x=-QT*.88},
+ 'quad walk':()=>{const s=.5;aL(s-QT,QA[0]);aR(-s-QT,QA[1]);B.legL.rotation.x=-s-QT;B.legR.rotation.x=s-QT;B.hips.rotation.x=QT;B.hips.position.y-=.012;B.head.rotation.x=-QT*.88},
+ 'head turn':()=>{B.head.rotation.set(.15,.8,.25);aL();aR()},
+ 'head up/down':()=>{B.head.rotation.set(-.45,-.3,0);B.chest.rotation.set(.2,0,0);aL();aR()},
+ 'arms raise':()=>{aL(-2.6,.1);aR(-2.6,-.1)},
+ 'hold tool':()=>{aL();B.armR.rotation.set(-.95,0,-1.6-(AR[1]+1.28))},
+ sit:()=>{B.hips.position.y=J[0].y-.68*LL;B.hips.rotation.x=.3;B.legL.rotation.x=-1.45;B.legR.rotation.x=-1.45;aL(-.35);aR(-.35,.08)},
+ 'tail wag':()=>{B.tail.rotation.y=.7;B.tail2.rotation.y=.8;aL();aR()},
+ 'curl/sleep':()=>{B.hips.position.set(0,.24*h/.78186,-.22*h/.78186);B.hips.rotation.set(1.45,1.5,0);B.legL.rotation.x=-1.35;B.legR.rotation.x=-1.2;B.armL.rotation.set(-1.1,0,.25);B.armR.rotation.set(-1,0,-.25);B.head.rotation.x=.1;B.chest.rotation.x=.3},
+};
+let tiles=[];
+if(MODE==='views'){
+  [['front',0],['side',0],['back',0],['q34',0],['lside',0]].forEach(([v])=>tiles.push({pose:'rest',view:v,mat:matT,label:v}));
+  [['front'],['side'],['back'],['q34'],['q34b']].forEach(([v])=>tiles.push({pose:'rest',view:v,mat:matW,label:'weights '+v}));
+  tiles.push({pose:'rest',view:'front',mat:matT,label:'markers front',mk:1},{pose:'rest',view:'side',mat:matT,label:'markers side',mk:1},
+    {pose:'rest',view:'front',mat:matT,label:'face',zoom:2.6,ty:H.eyeC?H.eyeC[1]:h*.7,mk:1},{pose:'rest',view:'q34',mat:matW,label:'weights face',zoom:2.2,ty:h*.62},
+    {pose:'rest',view:'q34b',mat:matW,label:'weights tail',zoom:2.2,ty:H.joint[7][1]});
+}else if(MODE==='custom'){Q.get('tiles').split(';').forEach(s=>{const [pose,view,mat,zoom,ty]=s.split(',');tiles.push({pose,view,mat:mat==='w'?matW:matT,label:pose+' '+view,zoom:+zoom||1,ty:ty?+ty*h:undefined,mk:mat==='m'})})
+}else{
+  Object.keys(P).slice(1).filter(k=>!k.includes('@')).forEach(k=>{const v=k==='tail wag'?'q34b':k==='head turn'||k==='driver rest'||k==='arms raise'?'front':'q34';tiles.push({pose:k,view:v,mat:matT,label:k});tiles.push({pose:k,view:k.includes('walk')||k==='sit'||k.includes('fours')||k.includes('curl')?'side':'front',mat:matW,label:k+' (weights)'})});
+}
+const cols_=Q.get('cols')?+Q.get('cols'):5,TW=+Q.get('tw')||300,TH=+Q.get('th')||340,rows=Math.ceil(tiles.length/cols_);R.setSize(cols_*TW,rows*TH);R.setScissorTest(true);R.setClearColor(0xffffff);R.clear();
+tiles.forEach((t,i)=>{reset();P[t.pose]();mesh.material=t.mat;markers(!!t.mk);mesh.updateMatrixWorld(true);const c=cam(V[t.view],t.zoom,t.ty);c.aspect=TW/TH;c.updateProjectionMatrix();
+  const x=(i%cols_)*TW,y=(rows-1-Math.floor(i/cols_))*TH;R.setViewport(x,y,TW,TH);R.setScissor(x,y,TW,TH);R.render(sc,c)});
+window.LABELS=tiles.map(t=>t.label);window.GRID=[cols_,TW,TH];window.HDR=H;window.done=true})().catch(e=>{window.err=String(e);window.done=true});
+</script></body></html>
