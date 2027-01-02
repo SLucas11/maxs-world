@@ -16,7 +16,9 @@ var PIV={0:[0,0,0],1:[0,.03,0],2:[0,.18,.15],3:[-.04,.04,.03],4:[0,0,.2],5:[0,.0
 // play items he leans into while using them (the classic rig stays upright there): grow away from the ladder rails / slide steps, not into them
 var PLAYPIV={ladder:[0,0,.3],slide:[0,0,.3]};
 var T,data=null,geo=null,mat=null,mesh=null,bones=null,B={},J=[],hidden=new Set(),oldMouth=null,mouthRel=null,w=0,hideT=0;
-var lids=[],qv=0,QT=1.22;   // QT: how far he tips forward onto all fours
+var lids=[],qv=0,QT=1.22;
+// all-fours tuning: QP.aL/aR front-leg arm angles, QP.as arm stretch so the front paws reach the ground, QP.br/bs tuck the chin fur (beard bone) under the muzzle
+var QP={aL:.61,as:1.1,asR:1.15,br:0,bs:0,hy:0},RALN=null,_qe=null,_qb=null;
 var paw=null,HOLD={x:-.95,z:-1.6},aRx=0,aRz=-1.28,hw=0,pb=0,lastMd=0,lastSd=1;
 var tmpM=new THREE.Matrix4(),tmpV=new THREE.Vector3(),tmpE=new THREE.Euler(),tmpQ=new THREE.Quaternion();
 function log(s,e){M2.err.push(s+': '+(e&&e.message||e));console.warn('[max2]',s,e)}
@@ -41,8 +43,8 @@ function build(){var T=THREE;bones=[];B={};
   data.bones.forEach(function(n,i){var b=new T.Bone();b.name='max2_'+n;bones.push(b);B[n]=b});
   data.bones.forEach(function(n,i){var p=data.parent[i],b=B[n];if(p){B[p].add(b);b.position.copy(J[i]).sub(J[data.bones.indexOf(p)])}else b.position.copy(J[i])});
   mesh=new T.SkinnedMesh(geo,mat);mesh.name='max2';mesh.scale.setScalar(S2);mesh.add(B.hips);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
-  mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));B.hips.scale.setScalar(BS);B.head.scale.setScalar(1/BS);
-  M2.B=B;M2.mesh=mesh;M2.data=data;M2.J=J;M2.S2=S2;M2.BS=BS;
+  addBeard();armAlign();mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));B.hips.scale.setScalar(BS);B.head.scale.setScalar(1/BS);
+  M2.QP=QP;M2.B=B;M2.mesh=mesh;M2.data=data;M2.J=J;M2.S2=S2;M2.BS=BS;
   mouthRel=new T.Vector3().fromArray(data.mouth).sub(J[data.bones.indexOf('head')]);
   // eyelids: fur-coloured caps over the painted eyes, slid down by the classic rig's blink (eyes[i].scale.y)
   var hj=J[data.bones.indexOf('head')],k=data.k||1.6,lg=new T.SphereGeometry(1,16,10),lm=new T.MeshStandardMaterial({color:0xbf9673,roughness:.9,skinning:false}),
@@ -51,6 +53,12 @@ function build(){var T=THREE;bones=[];B={};
     var lid=new T.Mesh(lg,lm),lash=new T.Mesh(lg,dm);lid.castShadow=false;lash.castShadow=false;g.add(lid);g.add(lash);g.visible=false;lids.push({g:g,lid:lid,lash:lash,rx:.027*k,ry:.03*k,rz:.013*k})});
   paw=new T.Object3D();paw.name='max2_paw';B.armR.add(paw);paw.position.set(.066,.028,.03).multiplyScalar(data.k||1.6);
   paw.quaternion.setFromEuler(new T.Euler(HOLD.x,0,HOLD.z)).invert();paw.scale.setScalar(1/(S2*BS))}
+// chin fur: the long fur under the muzzle used to be blended head/chest, so on all fours (head up, chest tipped forward) it stretched into a
+// curtain under the chin. max2.bin now carries a 'beard' bone (child of the head, hinged under the jaw) holding that fur; QP.br/bs tuck it in.
+function addBeard(){if(!B.beard){var b=new THREE.Bone();b.name='max2_beard';B.head.add(b);bones.push(b);B.beard=b}}
+function armAlign(){var T=THREE,g=mesh.geometry,P=g.attributes.position.array,si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array,d=[new T.Vector3(),new T.Vector3()],ix=[data.bones.indexOf('armL'),data.bones.indexOf('armR')];
+  for(var i=0;i<P.length/3;i++)for(var k=0;k<4;k++)for(var a=0;a<2;a++)if(si[i*4+k]===ix[a]&&sw[i*4+k]>153)d[a].add(new T.Vector3(P[i*3]-J[ix[a]].x,P[i*3+1]-J[ix[a]].y,P[i*3+2]-J[ix[a]].z));
+  d[0].normalize();d[1].normalize();d[0].x=-d[0].x;RALN=new T.Quaternion().setFromUnitVectors(d[1],d[0]);_qe=new T.Euler();_qb=new T.Quaternion()}
 function tools(){try{return Object.values(toolG)}catch(e){return[]}}
 function grabTools(){tools().forEach(function(g){if(g.parent===paw)return;if(!g.userData.m2o)g.userData.m2o={p:g.position.clone(),q:g.quaternion.clone()};paw.add(g);g.position.set(0,0,0)})}
 function releaseTools(){tools().forEach(function(g){if(g.parent!==paw)return;var o=g.userData.m2o;try{headG.add(g)}catch(e){}if(o){g.position.copy(o.p);g.quaternion.copy(o.q)}delete g.userData.m2o})}
@@ -108,17 +116,18 @@ function drive(){if(!M2.active||!mesh||mesh.parent!==max)return;
   var toolNod=ta>0?Math.sin(ta*14)*.35:0;   // the classic rig nods the head to use a mouth tool; the paw does that now
   hd.rotation.set((A(headG.rotation.x,0)-toolNod*hw)*.85,A(headG.rotation.y,0),A(headG.rotation.z,0));
   var fl=pl[0]?A(pl[0].lg.rotation.x,0):0,fr=pl[2]?A(pl[2].lg.rotation.x,0):0,bl=pl[1]?A(pl[1].lg.rotation.x,0):0,br=pl[3]?A(pl[3].lg.rotation.x,0):0;
-  aL.rotation.set(fl*.8-qv*QT,0,.1+.51*qv);   // on all fours the left arm swings straight down as a front leg
+  aL.rotation.set(fl*.8-qv*QT,0,.1+(QP.aL-.1)*qv);aL.scale.set(1,1+(QP.as-1)*qv,1);aR.scale.setScalar(1+((QP.asR||1)-1)*qv);   // on all fours the left arm swings straight down as a front leg
   var rx=fr*.8*(1-w)-.35*w,rz=-1.28*(1-w)+w*(.1+Math.sin(now*10)*.28);
   if(tk){var hx=HOLD.x+fr*.12,hz=HOLD.z;
     if(fi){var cst=fi.cast;if(cst<1){hx=cst<.4?HOLD.x+(-3.05-HOLD.x)*Math.sin(cst/.4*Math.PI/2):-3.05+2.55*Math.min(1,(cst-.4)/.22)}      // wind up overhead, then throw
       else hx=-1.05+(fi.ph==='bite'?Math.sin(now*32)*.12:0)+(fi.dip>0?.1:0)}                                               // hold the line out; jiggle on a bite
     else if(ta>0)hx=HOLD.x+Math.sin(ta*14)*.75;                                                                          // dig / chop / swing
     rx=rx+(hx-rx)*hw;rz=rz+(hz-rz)*hw}
-  rx=rx+(fr*.8-QT-rx)*qv;rz=rz+(-1.97-rz)*qv;   // right arm becomes the other front leg
   aRx+=(rx-aRx)*(fi||ta>0?1:.35);aRz+=(rz-aRz)*(fi||ta>0?1:.35);aR.rotation.set(aRx,0,aRz);
+  if(qv>.001){   // right arm becomes the other front leg: the model's right arm is sculpted raised, so it is first turned to mirror the left arm's rest
+    _qe.set(fr*.8-QT,0,-(.1+(QP.aL-.1)));_qb.setFromEuler(_qe).multiply(RALN);aR.quaternion.slerp(_qb,qv)}
   lL.rotation.set(bl*.75-qv*QT,0,0);lR.rotation.set(br*.75-qv*QT,0,0);
-  h.rotation.x+=qv*QT;h.position.y-=qv*.012;hd.rotation.x-=qv*QT*.88;   // tip the body forward from the hips, lift the head to look ahead
+  h.rotation.x+=qv*QT;h.position.y-=qv*.012;hd.rotation.x-=qv*QT*.88;h.position.y+=qv*QP.hy;B.beard.rotation.x=qv*QP.br;B.beard.scale.set(1,1-qv*QP.bs,1-qv*QP.bs*.5);   // tip the body forward from the hips, lift the head to look ahead
   var ts=tailSeg||[],wag0=ts[0]?A(ts[0].rotation.z,0):0,wag2=ts[2]?A(ts[2].rotation.z,0):wag0;
   t1.rotation.set(0,wag0*3.2,0);t2.rotation.set(0,wag2*3.2,0);var tv=tail&&tail.visible!==false?1:.001;t1.scale.setScalar(tv);
   // held poses: 1 sit (furniture, swings, seesaw...), 2 in bed (lies along the bed, head on the pillow), 3 curled up (dog bed nap, by the fire),
